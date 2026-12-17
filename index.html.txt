@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G7 Percentages Mastery & Live Leaderboard</title>
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .key-btn { transition: transform 0.08s ease; user-select: none; }
+    .key-btn:active { transform: scale(0.94); }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="flex items-center justify-center min-h-screen bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-800 px-4">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-md w-full text-center">
+      <div class="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+        <i class="fa-solid fa-percent text-3xl text-indigo-600"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-800 mb-2">Percentages Portal</h1>
+      <p class="text-slate-500 text-sm mb-6">Sign in with your school Google account to access your practice and live leaderboard.</p>
+
+      <button id="google-login-btn" class="w-full flex items-center justify-center gap-3 bg-white border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 text-slate-700 font-semibold py-3 px-4 rounded-xl shadow-sm transition">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5" />
+        Sign in with Google
+      </button>
+
+      <p id="login-error" class="hidden mt-4 text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-3 text-left"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-screen" class="hidden">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="bg-indigo-600 text-white w-10 h-10 rounded-xl flex items-center justify-center">
+            <i class="fa-solid fa-percent text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-slate-800">Chapter 7: Percentages</h1>
+            <p class="text-xs text-slate-500">Live Practice & Student Leaderboard</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <!-- Teacher Console Button -->
+          <button id="teacher-console-btn" class="hidden bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-chalkboard-user mr-1.5"></i> Teacher Console
+          </button>
+
+          <div class="text-right">
+            <p id="student-name" class="text-sm font-semibold text-slate-800"></p>
+            <p id="student-email" class="text-xs text-slate-400"></p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl">
+            <span id="student-score" class="text-amber-700 font-extrabold text-sm">0 pts</span>
+          </div>
+          <button id="logout-btn" title="Sign Out" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg hover:bg-slate-100 transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <!-- Curriculum -->
+      <div class="lg:col-span-3 space-y-6">
+        <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white p-6 rounded-2xl shadow-md">
+          <h2 class="text-lg font-bold mb-1">Pass Criteria</h2>
+          <p class="text-indigo-100 text-sm">
+            Get <strong>3 correct answers in a row</strong> to pass a sub-section (+5 pts). Pass all sub-sections in a topic to unlock its <strong>10-Question Quiz</strong>. Score 10/10 to pass (+20 pts).
+          </p>
+        </div>
+
+        <div id="curriculum-container" class="space-y-6"></div>
+      </div>
+
+      <!-- Live Leaderboard -->
+      <aside class="space-y-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 sticky top-24">
+          <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-trophy text-amber-500"></i> Live Leaderboard
+          </h3>
+          <div id="leaderboard-list" class="space-y-2.5 text-sm">
+            <p class="text-slate-400 text-xs">Loading rankings...</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- PRACTICE / QUIZ MODAL -->
+  <div id="practice-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto flex flex-col">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <span id="modal-badge" class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase"></span>
+          <h3 id="modal-title" class="text-lg font-bold text-slate-800 mt-1"></h3>
+        </div>
+        <button id="close-modal-btn" class="text-slate-400 hover:text-slate-700 p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Stats Bar -->
+        <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm">
+          <span id="stat-left" class="font-bold text-indigo-600"></span>
+          <span id="stat-right" class="font-semibold text-slate-600"></span>
+        </div>
+
+        <!-- Question -->
+        <div class="bg-indigo-50/60 p-5 rounded-2xl border border-indigo-100">
+          <p class="text-xs uppercase tracking-wider font-bold text-indigo-500 mb-2">Question</p>
+          <p id="question-text" class="text-slate-800 font-medium text-base sm:text-lg leading-relaxed"></p>
+          <p id="sign-reminder" class="hidden mt-2 text-xs font-semibold text-amber-700 bg-amber-100/70 inline-block px-2.5 py-1 rounded-md">
+            <i class="fa-solid fa-circle-info mr-1"></i> Remember to include the "+" or "-" sign for the change!
+          </p>
+        </div>
+
+        <!-- Answer + Built-in Keyboard -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+          <div class="space-y-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Your Answer (Integer Only)</label>
+            <div class="flex items-center border-2 border-slate-200 focus-within:border-indigo-500 rounded-xl bg-white overflow-hidden">
+              <span id="unit-prefix" class="hidden px-3.5 py-3.5 bg-slate-100 text-slate-600 font-bold border-r border-slate-200"></span>
+              <input type="text" id="answer-input" readonly placeholder="Use keypad..." class="w-full px-4 py-3.5 text-xl font-bold text-center text-slate-800 focus:outline-none bg-white" />
+              <span id="unit-suffix" class="hidden px-3.5 py-3.5 bg-slate-100 text-slate-600 font-bold border-l border-slate-200"></span>
+            </div>
+            <button id="submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold py-3.5 rounded-xl shadow transition">
+              Submit Answer
+            </button>
+          </div>
+
+          <!-- On-screen Keypad -->
+          <div id="keypad" class="bg-slate-100 p-3 rounded-2xl grid grid-cols-4 gap-2">
+            <button data-key="7" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">7</button>
+            <button data-key="8" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">8</button>
+            <button data-key="9" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">9</button>
+            <button data-key="backspace" class="key-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-lg"><i class="fa-solid fa-delete-left"></i></button>
+
+            <button data-key="4" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">4</button>
+            <button data-key="5" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">5</button>
+            <button data-key="6" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">6</button>
+            <button data-key="+" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">+</button>
+
+            <button data-key="1" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">1</button>
+            <button data-key="2" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">2</button>
+            <button data-key="3" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">3</button>
+            <button data-key="-" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">-</button>
+
+            <button data-key="0" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200 col-span-2">0</button>
+            <button data-key="%" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">%</button>
+            <button data-key="clear" class="key-btn bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-3 rounded-lg border border-rose-200">C</button>
+          </div>
+        </div>
+
+        <!-- Step-by-step Explanation -->
+        <div id="explanation-box" class="hidden p-5 rounded-xl border">
+          <div class="flex items-center gap-2 mb-2">
+            <span id="explanation-icon" class="text-xl"></span>
+            <h4 id="explanation-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="explanation-text" class="text-sm text-slate-700 leading-relaxed space-y-1 mb-4"></div>
+          <button id="next-btn" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEACHER CONSOLE MODAL -->
+  <div id="teacher-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-6">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-chalkboard-user mr-2"></i>Teacher Console</h3>
+        <button id="close-teacher-btn" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap gap-3">
+        <button id="export-csv-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+          <i class="fa-solid fa-file-csv mr-1.5"></i> Export Student Progress (CSV)
+        </button>
+      </div>
+
+      <!-- Whitelist management -->
+      <div class="space-y-3">
+        <h4 class="font-bold text-sm text-slate-700">Manage Authorized Student Gmails</h4>
+        <div class="flex gap-2">
+          <input type="email" id="new-student-email" placeholder="student@gmail.com" class="border border-slate-300 rounded-xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-indigo-500" />
+          <button id="add-email-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shrink-0">
+            Add Student
+          </button>
+        </div>
+        <div class="border border-slate-200 rounded-xl max-h-[250px] overflow-y-auto p-3 bg-slate-50 space-y-1.5" id="whitelist-container">
+          <!-- Whitelist rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE & APP LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, getDocs, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. AUTO-CONFIGURED FIREBASE CREDENTIALS (Pre-filled from your screenshot!)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBs0Iwu9yqYawn3s49yruS0uTciWL_N2lY",
+      authDomain: "grade-7-cyh.firebaseapp.com",
+      projectId: "grade-7-cyh",
+      storageBucket: "grade-7-cyh.appspot.com",
+      messagingSenderId: "758297033447",
+      appId: "1:758297033447:web:fdb2099763be7307830042",
+      measurementId: "G-VP23R61EDW"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // =========================================================================
+    // 2. CURRICULUM DEFINITION
+    // =========================================================================
+    const CURRICULUM = [
+      {
+        id: "7.1", title: "Review on Percentages",
+        subsections: [
+          { id: "7.1a", title: "Finding Percentages" },
+          { id: "7.1b", title: "Finding Whole / Part / Remaining Part" },
+          { id: "7.1c", title: "Different Reference for Whole" },
+          { id: "7.1d", title: "Venn Diagram Problems" },
+          { id: "7.1e", title: "Complicated Percentage Problems (Equations)" },
+          { id: "7.1f", title: "Comparing Two Quantities by Percentage" }
+        ]
+      },
+      {
+        id: "7.2", title: "Percentage Change",
+        subsections: [
+          { id: "7.2a", title: "Percentage Increase, Decrease & Change" },
+          { id: "7.2b", title: "Finding Change / Original / New Value" },
+          { id: "7.2c", title: "Successive & Overall Percentage Change" },
+          { id: "7.2d", title: "Component Change" },
+          { id: "7.2e", title: "Complicated Percentage Change (Equations)" }
+        ]
+      },
+      {
+        id: "7.3", title: "Profit and Loss",
+        subsections: [
+          { id: "7.3a", title: "Percentage Profit / Loss" },
+          { id: "7.3b", title: "Finding Selling Price / Cost Price" },
+          { id: "7.3c", title: "Overall Percentage Profit / Loss" },
+          { id: "7.3d", title: "Multiple Transactions" },
+          { id: "7.3e", title: "Complicated Profit & Loss (Equations)" }
+        ]
+      },
+      {
+        id: "7.4", title: "Discount",
+        subsections: [
+          { id: "7.4a", title: "Finding Discount Percentage" },
+          { id: "7.4b", title: "Finding Marked Price / Selling Price / Discount" },
+          { id: "7.4c", title: "Marked Price - Selling Price - Cost Cycle" },
+          { id: "7.4d", title: "Maximum Discount % ('Buy x Get y Free')" },
+          { id: "7.4e", title: "Complicated Discount Problems (Equations)" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. STUDENT WHITELIST & LOGIC
+    // =========================================================================
+    let authorizedEmails = ["teacher@gmail.com", "cyh.teacher@gmail.com"]; 
+    const ALLOWED_DOMAINS = ["puikiu.edu.hk"]; // Add your school domain here
+
+    async function loadWhitelist() {
+      try {
+        const snap = await getDoc(doc(db, "settings", "whitelist"));
+        if (snap.exists() && snap.data().emails) {
+          authorizedEmails = snap.data().emails;
+        } else {
+          // Initialize DB with defaults
+          await setDoc(doc(db, "settings", "whitelist"), { emails: authorizedEmails });
+        }
+      } catch (err) {
+        console.log("Using default whitelist: ", err.message);
+      }
+    }
+
+    function isAuthorizedEmail(email) {
+      const lower = (email || "").toLowerCase();
+      if (authorizedEmails.map(e => e.toLowerCase()).includes(lower)) return true;
+      const domain = lower.split("@")[1];
+      return ALLOWED_DOMAINS.map(d => d.toLowerCase()).includes(domain);
+    }
+
+    function isTeacher(email) {
+      return ["adachan0923@gmail.com", "yhchan01@puikiu.edu.hk"].includes((email || "").toLowerCase());
+    }
+
+    // =========================================================================
+    // 4. DYNAMIC INTEGER-ONLY QUESTION GENERATORS
+    // =========================================================================
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[rand(0, arr.length - 1)];
+
+    function generateQuestion(subId) {
+      let questionText = "", answer = "", explanation = "", unitPrefix = "", unitSuffix = "", requiresSign = false;
+
+      switch (subId) {
+        case "7.1a": {
+          const total = rand(2, 8) * 100;
+          const unsoldPct = rand(2, 15) * 5;
+          const sold = total * (100 - unsoldPct) / 100;
+          questionText = `In a mini concert, ${sold} out of ${total} tickets are sold. Find the percentage of tickets that are unsold.`;
+          answer = `${unsoldPct}%`;
+          explanation = `1. Unsold tickets = ${total} - ${sold} = ${total - sold}.<br>2. Unsold percentage = (${total - sold} ÷ ${total}) × 100% = <strong>${unsoldPct}%</strong>.`;
+          break;
+        }
+        case "7.1b": {
+          const total = rand(4, 16) * 50;
+          const finishPct = rand(10, 18) * 5;
+          const unfinished = total * (100 - finishPct) / 100;
+          questionText = `There are ${total} participants in a marathon. ${finishPct}% of them finished the race. Find the number of participants who did NOT finish.`;
+          answer = `${unfinished}`;
+          unitSuffix = "people";
+          explanation = `1. Percentage not finished = 100% - ${finishPct}% = ${100 - finishPct}%.<br>2. Number of participants = ${total} × ${100 - finishPct}% = <strong>${unfinished}</strong>.`;
+          break;
+        }
+        case "7.1c": {
+          const total = rand(5, 12) * 100;
+          const girlsPct = pick([40, 50, 60]);
+          const girls = total * girlsPct / 100;
+          const rightGirlsPct = pick([70, 80, 90]);
+          const leftGirls = girls * (100 - rightGirlsPct) / 100;
+          const leftBoysPctTotal = rand(4, 14);
+          const leftBoys = total * leftBoysPctTotal / 100;
+          const totalLeft = leftGirls + leftBoys;
+          const ansPct = Math.round((totalLeft / total) * 100);
+          questionText = `In a school of ${total} students, ${girlsPct}% are girls. ${rightGirlsPct}% of the girls are right-handed. If there are ${leftBoys} left-handed boys, find the percentage of all students who are left-handed.`;
+          answer = `${ansPct}%`;
+          explanation = `1. Girls = ${total} × ${girlsPct}% = ${girls}.<br>2. Left-handed girls = ${girls} × (100% - ${rightGirlsPct}%) = ${leftGirls}.<br>3. Total left-handed = ${leftGirls} + ${leftBoys} = ${totalLeft}.<br>4. Percentage = (${totalLeft} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
+          break;
+        }
+        case "7.1d": {
+          const total = pick([50, 100, 150, 200]);
+          const gPct = pick([40, 50, 60]);
+          const pPct = pick([40, 50]);
+          const bPct = pick([10, 20, 30]);
+          const g = total * gPct / 100, p = total * pPct / 100, b = total * bPct / 100;
+          const neitherPct = 100 - (gPct + pPct - bPct);
+          const neither = total * neitherPct / 100;
+          questionText = `Of ${total} students in a club, ${g} play golf, ${p} play the piano, and ${b} play both. Find the percentage of students who play neither golf nor piano.`;
+          answer = `${neitherPct}%`;
+          explanation = `1. Students playing golf or piano = ${g} + ${p} - ${b} = ${g + p - b}.<br>2. Students playing neither = ${total} - ${g + p - b} = ${neither}.<br>3. Percentage = (${neither} ÷ ${total}) × 100% = <strong>${neitherPct}%</strong>.`;
+          break;
+        }
+        case "7.1e": {
+          const pA = pick([55, 60, 65, 70]);
+          const pB = 100 - pA;
+          const total = rand(2, 9) * 100;
+          const diff = total * (pA - pB) / 100;
+          const votesB = total * pB / 100;
+          questionText = `Two candidates A and B run in an election with no invalid votes. Candidate A gets ${pA}% of the votes and receives ${diff} more votes than Candidate B. How many votes did Candidate B get?`;
+          answer = `${votesB}`;
+          unitSuffix = "votes";
+          explanation = `1. Candidate B's share = 100% - ${pA}% = ${pB}%.<br>2. Percentage difference = ${pA}% - ${pB}% = ${pA - pB}%, which equals ${diff} votes.<br>3. Total votes = ${diff} ÷ ${pA - pB}% = ${total}.<br>4. Candidate B's votes = ${total} × ${pB}% = <strong>${votesB}</strong>.`;
+          break;
+        }
+        case "7.1f": {
+          const b = rand(2, 10) * 20;
+          const pct = rand(2, 8) * 5;
+          const a = b * (100 - pct) / 100;
+          questionText = `A farm has ${a} apple trees and ${b} orange trees. By what percentage is the number of apple trees less than the number of orange trees?`;
+          answer = `${pct}%`;
+          explanation = `1. Difference = ${b} - ${a} = ${b - a}.<br>2. The reference ("than orange trees") is ${b}.<br>3. Percentage = (${b - a} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
+          break;
+        }
+        case "7.2a": {
+          requiresSign = true;
+          const orig = rand(2, 10) * 20;
+          const isInc = Math.random() < 0.5;
+          const pct = rand(1, 9) * 5;
+          const change = orig * pct / 100;
+          const newVal = isInc ? orig + change : orig - change;
+          questionText = `Grace's weight changes from ${orig} kg to ${newVal} kg. Find the percentage change in her weight.`;
+          answer = `${isInc ? "+" : "-"}${pct}%`;
+          explanation = `1. Change = ${newVal} - ${orig} = ${isInc ? "+" : "-"}${change} kg.<br>2. Percentage change = (${isInc ? "+" : "-"}${change} ÷ ${orig}) × 100% = <strong>${answer}</strong>.`;
+          break;
+        }
+        case "7.2b": {
+          requiresSign = true;
+          const orig = rand(4, 15) * 100;
+          const isInc = Math.random() < 0.5;
+          const pct = rand(1, 4) * 10;
+          const change = orig * pct / 100;
+          const newVal = isInc ? orig + change : orig - change;
+          questionText = `After ${isInc ? "an increase" : "a decrease"} of ${pct}%, the price of a handbag becomes $${newVal}. Find the change in price.`;
+          a
