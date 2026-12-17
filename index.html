@@ -203,7 +203,7 @@
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
         <h4 class="font-bold text-sm text-slate-700">Add / Update Student (Email, Class &amp; Display Name)</h4>
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <input type="email" id="roster-email" placeholder="student@gmail.com" class="sm:col-span-5 border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500" />
+          <input type="email" id="roster-email" placeholder="student@stu.pkc.edu.hk" class="sm:col-span-5 border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500" />
           <input type="text" id="roster-class" placeholder="Class (e.g. 1A)" class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500" />
           <input type="text" id="roster-name" placeholder="Display Name" class="sm:col-span-3 border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500" />
           <button id="save-roster-btn" type="button" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
@@ -272,16 +272,16 @@
     provider.setCustomParameters({ prompt: "select_account" });
 
     // 2. Rules Constants & Teacher Settings
-    const PASS_STREAK_TARGET = 10;     // 10 correct answers in a row
-    const SUBSECTION_PASS_PTS = 10;    // +10 pts (one-time)
-    const QUIZ_PASS_PTS = 20;          // +20 pts per full-mark quiz
-    const QUIZ_DAILY_SCORED_LIMIT = 2; // Max 2 scored passes per quiz per day
-    const DAILY_LOGIN_PTS = 1;         // +1 pt daily login bonus
+    const PASS_STREAK_TARGET = 10;
+    const SUBSECTION_PASS_PTS = 10;
+    const QUIZ_PASS_PTS = 20;
+    const QUIZ_DAILY_SCORED_LIMIT = 2;
+    const DAILY_LOGIN_PTS = 1;
 
     const TEACHER_EMAILS = [
       "yhchan01@puikiu.edu.hk"
     ];
-    const ALLOWED_DOMAINS = ["puikiu.edu.hk", "stu.pkc.edu.hk"]; // Set to [] to restrict strictly to emails added in Teacher Console
+    const ALLOWED_DOMAINS = ["puikiu.edu.hk", "stu.pkc.edu.hk"];
 
     let studentRoster = {};
     let allUsersCache = [];
@@ -370,75 +370,67 @@
       }
     ];
 
-    // 4. Multi-Scenario Dynamic Integer-Only Question Generators (84 Scenarios, Non-Zero Answers, Checked Grammar)
+    // 4. Multi-Scenario Dynamic Integer-Only Question Generators (210 Scenarios, Only 7 Names)
     const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
     const pick = (arr) => arr[rand(0, arr.length - 1)];
     const artPct = (n) => (n === 8 || n === 11 || n === 18 || (n >= 80 && n <= 89)) ? "an" : "a";
-    const names = ["Alex", "Chloe", "Grace", "Ryan", "Maya", "Leo", "Sophia", "Ethan", "Emma", "Lucas", "Hannah", "Daniel"];
+    const NAMES = ["Ada", "Emily", "Kristy", "Jon", "Roy", "Stephen", "Doctor"];
 
     function generateQuestion(subId, depth = 0) {
       let questionText = "", answer = "", explanation = "", unitPrefix = "", unitSuffix = "", requiresSign = false;
-      const s = rand(0, 3); // 4 distinct scenarios per sub-section
-      const person = pick(names);
+      const s = rand(0, 9); // 10 distinct scenarios per sub-section
+      const person = pick(NAMES);
+      const otherPerson = pick(NAMES.filter(n => n !== person));
 
       switch (subId) {
         case "7.1a": {
-          if (s === 0) {
-            const total = rand(2, 8) * 100, unsoldPct = rand(1, 16) * 5;
-            const sold = (total * (100 - unsoldPct)) / 100;
-            const event = pick(["mini concert", "school drama show", "charity film screening", "music recital"]);
-            questionText = `For a ${event}, ${sold} out of ${total} tickets were sold. Find the percentage of tickets that were unsold.`;
-            answer = `${unsoldPct}%`;
-            explanation = `1. Unsold tickets = ${total} - ${sold} = ${total - sold}.<br>2. Unsold percentage = (${total - sold} ÷ ${total}) × 100% = <strong>${unsoldPct}%</strong>.`;
-          } else if (s === 1) {
-            const total = pick([100, 200, 300, 400]);
-            const pRed = rand(2, 7) * 5, pGreen = rand(2, 6) * 5, pBlue = 100 - pRed - pGreen;
-            const r = (total * pRed) / 100, g = (total * pGreen) / 100, b = (total * pBlue) / 100;
-            const item = pick(["marbles", "beads", "tokens"]);
-            questionText = `A box contains ${r} red ${item}, ${g} green ${item}, and ${b} blue ${item}. What percentage of the ${item} are red or blue?`;
-            answer = `${pRed + pBlue}%`;
-            explanation = `1. Total ${item} = ${r} + ${g} + ${b} = ${total}.<br>2. Red or blue ${item} = ${r} + ${b} = ${r + b}.<br>3. Percentage = (${r + b} ÷ ${total}) × 100% = <strong>${pRed + pBlue}%</strong>.`;
-          } else if (s === 2) {
-            const total = rand(2, 6) * 100, pct = rand(1, 12) * 5;
-            const absent = (total * pct) / 100, present = total - absent;
-            questionText = `There are ${total} students in a school. On a rainy day, ${present} students attended school. Find the percentage of students who were absent.`;
+          if (s <= 4) {
+            const total = rand(2, 8) * 100, pct = rand(1, 16) * 5, part = (total * (100 - pct)) / 100;
+            const templates = [
+              `For a mini concert, ${part} out of ${total} tickets were sold. Find the percentage of tickets that were unsold.`,
+              `There are ${total} students in a school. On a rainy day, ${part} students attended school. Find the percentage of students who were absent.`,
+              `A school library has ${total} storybooks. During the holidays, ${part} of them were borrowed. What percentage of the storybooks remained on the shelves?`,
+              `A bakery made ${total} egg tarts in the morning. By noon, ${part} of them had been sold. Find the percentage of egg tarts that were left.`,
+              `In a typing test of ${total} words, ${person} typed ${part} words correctly. What percentage of the words were typed incorrectly?`
+            ];
+            questionText = templates[s];
             answer = `${pct}%`;
-            explanation = `1. Absent students = ${total} - ${present} = ${absent}.<br>2. Percentage of absent students = (${absent} ÷ ${total}) × 100% = <strong>${pct}%</strong>.`;
+            explanation = `1. Remaining / target quantity = ${total} - ${part} = ${total - part}.<br>2. Percentage = (${total - part} ÷ ${total}) × 100% = <strong>${pct}%</strong>.`;
           } else {
-            const total = rand(3, 9) * 100, pct = rand(2, 16) * 5;
-            const borrowed = (total * (100 - pct)) / 100;
-            questionText = `A school library has ${total} storybooks. During the holidays, ${borrowed} of them were borrowed. What percentage of the storybooks remained on the shelves?`;
-            answer = `${pct}%`;
-            explanation = `1. Remaining storybooks = ${total} - ${borrowed} = ${total - borrowed}.<br>2. Percentage remaining = (${total - borrowed} ÷ ${total}) × 100% = <strong>${pct}%</strong>.`;
+            const total = pick([100, 200, 300, 400]);
+            const p1 = rand(2, 7) * 5, p2 = rand(2, 6) * 5, p3 = 100 - p1 - p2;
+            const n1 = (total * p1) / 100, n2 = (total * p2) / 100, n3 = (total * p3) / 100;
+            const sets = [
+              [`A box contains ${n1} red marbles, ${n2} green marbles, and ${n3} blue marbles.`, "marbles", "red or blue"],
+              [`${person} has ${n1} fiction books, ${n2} science books, and ${n3} history books.`, "books", "fiction or history"],
+              [`A fruit basket holds ${n1} apples, ${n2} pears, and ${n3} oranges.`, "fruits", "apples or oranges"],
+              [`A pencil case contains ${n1} black pens, ${n2} red pens, and ${n3} blue pens.`, "pens", "black or blue"],
+              [`A parking lot has ${n1} sedans, ${n2} vans, and ${n3} buses.`, "vehicles", "sedans or buses"]
+            ];
+            const [intro, noun, target] = sets[s - 5];
+            questionText = `${intro} What percentage of the ${noun} are ${target}?`;
+            answer = `${p1 + p3}%`;
+            explanation = `1. Total ${noun} = ${n1} + ${n2} + ${n3} = ${total}.<br>2. Target ${noun} = ${n1} + ${n3} = ${n1 + n3}.<br>3. Percentage = (${n1 + n3} ÷ ${total}) × 100% = <strong>${p1 + p3}%</strong>.`;
           }
           break;
         }
         case "7.1b": {
-          if (s === 0) {
-            const total = rand(2, 10) * 100, finishPct = rand(10, 18) * 5;
-            const unfinished = (total * (100 - finishPct)) / 100;
-            questionText = `There were ${total} participants in a charity marathon. ${finishPct}% of them finished the race. Find the number of participants who did NOT finish the race.`;
-            answer = `${unfinished}`; unitSuffix = "people";
-            explanation = `1. Percentage who did not finish = 100% - ${finishPct}% = ${100 - finishPct}%.<br>2. Number of participants = ${total} × ${100 - finishPct}% = <strong>${unfinished}</strong>.`;
-          } else if (s === 1) {
-            const budget = rand(4, 20) * 100, spentPct = rand(4, 16) * 5;
-            const left = (budget * (100 - spentPct)) / 100;
-            questionText = `${person} has a monthly allowance of $${budget} and spends ${spentPct}% of it on books and meals. How much money does ${person} have left?`;
-            answer = `${left}`; unitPrefix = "$";
-            explanation = `1. Percentage left = 100% - ${spentPct}% = ${100 - spentPct}%.<br>2. Remaining money = $${budget} × ${100 - spentPct}% = <strong>$${left}</strong>.`;
-          } else if (s === 2) {
-            const len = rand(2, 8) * 100, cutPct = rand(3, 15) * 5;
-            const rem = (len * (100 - cutPct)) / 100;
-            questionText = `A ribbon is ${len} cm long. ${person} cuts off ${cutPct}% of the ribbon to wrap a gift. Find the remaining length of the ribbon.`;
-            answer = `${rem}`; unitSuffix = "cm";
-            explanation = `1. Remaining percentage = 100% - ${cutPct}% = ${100 - cutPct}%.<br>2. Remaining length = ${len} × ${100 - cutPct}% = <strong>${rem} cm</strong>.`;
-          } else {
-            const vol = rand(3, 10) * 100, usedPct = rand(3, 15) * 5;
-            const rem = (vol * (100 - usedPct)) / 100;
-            questionText = `A jug contains ${vol} mL of orange juice. ${person} drinks ${usedPct}% of the juice. Find the volume of orange juice left in the jug.`;
-            answer = `${rem}`; unitSuffix = "mL";
-            explanation = `1. Remaining percentage = 100% - ${usedPct}% = ${100 - usedPct}%.<br>2. Remaining volume = ${vol} × ${100 - usedPct}% = <strong>${rem} mL</strong>.`;
-          }
+          const total = rand(2, 10) * 100, pct = rand(2, 16) * 5, rem = (total * (100 - pct)) / 100;
+          const templates = [
+            [`There were ${total} participants in a charity marathon. ${pct}% of them finished the race. Find the number of participants who did NOT finish the race.`, "people", ""],
+            [`${person} has a monthly allowance of $${total} and spends ${pct}% of it on books and meals. How much money does ${person} have left?`, "", "$"],
+            [`A ribbon is ${total} cm long. ${person} cuts off ${pct}% of the ribbon to wrap a gift. Find the remaining length of the ribbon.`, "cm", ""],
+            [`A jug contains ${total} mL of orange juice. ${person} drinks ${pct}% of the juice. Find the volume of orange juice left in the jug.`, "mL", ""],
+            [`A book has ${total} pages. ${person} has read ${pct}% of the book. How many pages are still unread?`, "pages", ""],
+            [`A water tank holds ${total} L of water. ${pct}% of the water is used for watering plants. Find the volume of water remaining in the tank.`, "L", ""],
+            [`A farmer harvested ${total} kg of potatoes. ${pct}% of them were sold at the market. Find the weight of the remaining potatoes.`, "kg", ""],
+            [`There are ${total} seats in a theatre. ${pct}% of the seats are occupied. How many seats are empty?`, "seats", ""],
+            [`${person} saved $${total} and donated ${pct}% of the savings to a charity. How much money does ${person} have left?`, "", "$"],
+            [`A hiking trail is ${total} m long. ${person} has walked ${pct}% of the trail. How many metres are left to walk?`, "m", ""]
+          ];
+          const [q, suf, pre] = templates[s];
+          questionText = q; answer = `${rem}`; unitSuffix = suf; unitPrefix = pre;
+          explanation = `1. Remaining percentage = 100% - ${pct}% = ${100 - pct}%.<br>2. Remaining quantity = ${total} × ${100 - pct}% = <strong>${pre}${rem}${suf ? " " + suf : ""}</strong>.`;
           break;
         }
         case "7.1c": {
@@ -447,20 +439,22 @@
           const partG = (g * (100 - subPct)) / 100;
           const partBPct = rand(4, 14), partB = (total * partBPct) / 100;
           const totalPart = partG + partB, ansPct = Math.round((totalPart / total) * 100);
-          if (s === 0) {
-            questionText = `In a school of ${total} students, ${gPct}% are girls. Among the girls, ${subPct}% are right-handed. If there are ${partB} left-handed boys, find the percentage of all students who are left-handed.`;
-            explanation = `1. Number of girls = ${g}; left-handed girls = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total left-handed students = ${partG} + ${partB} = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
-          } else if (s === 1) {
-            questionText = `In a company of ${total} employees, ${gPct}% are female. Among the female staff, ${subPct}% do not wear glasses. If ${partB} male employees wear glasses, find the percentage of all employees who wear glasses.`;
-            explanation = `1. Female staff = ${g}; female staff wearing glasses = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total wearing glasses = ${partG} + ${partB} = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
-          } else if (s === 2) {
-            questionText = `An orchard has ${total} trees, of which ${gPct}% are apple trees. Among the apple trees, ${subPct}% are healthy while the rest need trimming. If ${partB} non-apple trees also need trimming, what percentage of all the trees need trimming?`;
-            explanation = `1. Apple trees = ${g}; apple trees needing trimming = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total trees needing trimming = ${partG} + ${partB} = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
-          } else {
-            questionText = `A sports club has ${total} members, of whom ${gPct}% are adults. Among the adults, ${subPct}% know how to swim. If ${partB} junior members do not know how to swim, find the percentage of all members who do not know how to swim.`;
-            explanation = `1. Adult members = ${g}; adult non-swimmers = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total non-swimmers = ${partG} + ${partB} = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
-          }
+          const scenarios = [
+            [`In a school of ${total} students, ${gPct}% are girls. Among the girls, ${subPct}% are right-handed. If there are ${partB} left-handed boys, find the percentage of all students who are left-handed.`, "girls", "left-handed girls", "boys"],
+            [`In a company of ${total} employees, ${gPct}% are female. Among the female staff, ${subPct}% do not wear glasses. If ${partB} male employees wear glasses, find the percentage of all employees who wear glasses.`, "female staff", "female staff wearing glasses", "male staff"],
+            [`An orchard has ${total} trees, of which ${gPct}% are apple trees. Among the apple trees, ${subPct}% are healthy while the rest need trimming. If ${partB} non-apple trees also need trimming, what percentage of all the trees need trimming?`, "apple trees", "apple trees needing trimming", "non-apple trees"],
+            [`A sports club has ${total} members, of whom ${gPct}% are adults. Among the adults, ${subPct}% know how to swim. If ${partB} junior members do not know how to swim, find the percentage of all members who do not know how to swim.`, "adult members", "adult non-swimmers", "junior members"],
+            [`A library has ${total} books, of which ${gPct}% are English books. Among the English books, ${subPct}% are paperbacks and the rest are hardcovers. If there are ${partB} non-English hardcover books, find the percentage of all books that are hardcovers.`, "English books", "English hardcovers", "non-English hardcovers"],
+            [`In a choir of ${total} singers, ${gPct}% are sopranos. Among the sopranos, ${subPct}% can read sheet music. If ${partB} non-sopranos cannot read sheet music, find the percentage of all singers who cannot read sheet music.`, "sopranos", "sopranos who cannot", "non-sopranos"],
+            [`A pet shelter houses ${total} animals, of which ${gPct}% are dogs. Among the dogs, ${subPct}% have been vaccinated. If ${partB} non-dog animals have not been vaccinated, what percentage of all animals have not been vaccinated?`, "dogs", "unvaccinated dogs", "other animals"],
+            [`A farm raises ${total} chickens, of which ${gPct}% are hens. Among the hens, ${subPct}% are brown. If ${partB} roosters are not brown, find the percentage of all chickens that are not brown.`, "hens", "non-brown hens", "roosters"],
+            [`In a marathon of ${total} runners, ${gPct}% are local runners. Among the local runners, ${subPct}% finished within 4 hours. If ${partB} overseas runners did not finish within 4 hours, find the percentage of all runners who did not finish within 4 hours.`, "local runners", "local runners over 4 hours", "overseas runners"],
+            [`A bakery made ${total} pastries, of which ${gPct}% are croissants. Among the croissants, ${subPct}% are plain and the rest have chocolate filling. If ${partB} non-croissant pastries also have chocolate filling, what percentage of all pastries have chocolate filling?`, "croissants", "chocolate croissants", "other pastries"]
+          ];
+          const [q, grp, subGrp, oth] = scenarios[s];
+          questionText = q;
           answer = `${ansPct}%`;
+          explanation = `1. ${grp} = ${g}; ${subGrp} = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total = ${partG} + ${partB} (${oth}) = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
           break;
         }
         case "7.1d": {
@@ -472,7 +466,13 @@
             ["students in a club", "play golf", "play the piano", "play neither golf nor the piano"],
             ["pupils at a camp", "enjoy swimming", "enjoy cycling", "enjoy neither swimming nor cycling"],
             ["members of a society", "speak French", "speak Japanese", "speak neither French nor Japanese"],
-            ["students in a school", "join the Chess Club", "join the Robotics Club", "join neither club"]
+            ["students in a school", "join the Chess Club", "join the Robotics Club", "join neither club"],
+            ["visitors at a fair", "bought snacks", "bought drinks", "bought neither snacks nor drinks"],
+            ["workers in an office", "drink coffee", "drink tea", "drink neither coffee nor tea"],
+            ["athletes on a team", "play basketball", "play volleyball", "play neither sport"],
+            ["children in a class", "have a dog", "have a cat", "have neither a dog nor a cat"],
+            ["tourists in a group", "visited the museum", "visited the zoo", "visited neither place"],
+            ["readers in a survey", "read newspapers", "read magazines", "read neither newspapers nor magazines"]
           ];
           const [group, a1, a2, neitherText] = pairs[s];
           questionText = `Of the ${total} ${group}, ${n1} ${a1}, ${n2} ${a2}, and ${nb} do both. Find the percentage of the ${group} who ${neitherText}.`;
@@ -481,55 +481,62 @@
           break;
         }
         case "7.1e": {
-          if (s === 0) {
+          if (s < 5) {
             const pA = pick([55, 60, 65, 70]), pB = 100 - pA, total = rand(2, 9) * 100;
-            const diff = (total * (pA - pB)) / 100, votesB = (total * pB) / 100;
-            questionText = `Two candidates, A and B, ran in an election with no invalid votes. Candidate A received ${pA}% of the votes, which was ${diff} more votes than Candidate B. How many votes did Candidate B receive?`;
-            answer = `${votesB}`; unitSuffix = "votes";
-            explanation = `1. Candidate B's share = 100% - ${pA}% = ${pB}%. Difference = ${pA - pB}%, which equals ${diff} votes.<br>2. Total votes = ${diff} ÷ ${pA - pB}% = ${total}.<br>3. Candidate B's votes = ${total} × ${pB}% = <strong>${votesB}</strong>.`;
-          } else if (s === 1) {
+            const diff = (total * (pA - pB)) / 100, partB = (total * pB) / 100;
+            if (s === 0) {
+              questionText = `Two candidates, ${person} and ${otherPerson}, ran in an election with no invalid votes. ${person} received ${pA}% of the votes, which was ${diff} more votes than ${otherPerson}. How many votes did ${otherPerson} receive?`;
+              answer = `${partB}`; unitSuffix = "votes";
+            } else if (s === 1) {
+              questionText = `Water is poured into two tanks, A and B. Tank A holds ${pA}% of the total volume of water, which is ${diff} mL more than Tank B holds. Find the total volume of water in both tanks.`;
+              answer = `${total}`; unitSuffix = "mL";
+            } else if (s === 2) {
+              questionText = `Two teams raised money for charity. Team A raised ${pA}% of the total amount, which was $${diff} more than Team B raised. How much money did Team B raise?`;
+              answer = `${partB}`; unitPrefix = "$";
+            } else if (s === 3) {
+              questionText = `A rope is cut into two pieces. The longer piece makes up ${pA}% of the original length and is ${diff} cm longer than the shorter piece. Find the original length of the rope.`;
+              answer = `${total}`; unitSuffix = "cm";
+            } else {
+              questionText = `${person} and ${otherPerson} shared a box of stickers. ${person} took ${pA}% of the stickers, which was ${diff} more stickers than ${otherPerson} took. How many stickers did ${otherPerson} take?`;
+              answer = `${partB}`; unitSuffix = "stickers";
+            }
+            explanation = `1. Smaller share = 100% - ${pA}% = ${pB}%. Difference = ${pA - pB}% = ${diff}.<br>2. Total = ${diff} ÷ ${pA - pB}% = ${total}.<br>3. Answer = <strong>${unitPrefix}${answer}${unitSuffix ? " " + unitSuffix : ""}</strong>.`;
+          } else {
             const p1 = pick([20, 25, 30]), p2 = pick([30, 35, 40]), remPct = 100 - p1 - p2;
             const total = rand(2, 8) * 100, rem = (total * remPct) / 100;
-            questionText = `${person} read ${p1}% of a novel on Monday and ${p2}% of it on Tuesday. If ${rem} pages were still unread, find the total number of pages in the novel.`;
-            answer = `${total}`; unitSuffix = "pages";
-            explanation = `1. Unread percentage = 100% - ${p1}% - ${p2}% = ${remPct}%.<br>2. Total pages = ${rem} ÷ ${remPct}% = <strong>${total}</strong>.`;
-          } else if (s === 2) {
-            const pA = pick([60, 65, 70, 75]), pB = 100 - pA, total = rand(2, 10) * 100;
-            const diff = (total * (pA - pB)) / 100;
-            questionText = `Water is poured into two tanks, A and B. Tank A holds ${pA}% of the total volume of water, which is ${diff} mL more than Tank B holds. Find the total volume of water in both tanks.`;
-            answer = `${total}`; unitSuffix = "mL";
-            explanation = `1. Tank B holds ${pB}%. Difference = ${pA}% - ${pB}% = ${pA - pB}% = ${diff} mL.<br>2. Total volume = ${diff} ÷ ${pA - pB}% = <strong>${total} mL</strong>.`;
-          } else {
-            const pA = pick([60, 65, 70]), pB = 100 - pA, total = rand(2, 9) * 100;
-            const diff = (total * (pA - pB)) / 100, amtB = (total * pB) / 100;
-            questionText = `Two teams, A and B, raised money for charity. Team A raised ${pA}% of the total amount, which was $${diff} more than Team B raised. How much money did Team B raise?`;
-            answer = `${amtB}`; unitPrefix = "$";
-            explanation = `1. Team B raised ${pB}%. Difference = ${pA - pB}% = $${diff}.<br>2. Total raised = $${diff} ÷ ${pA - pB}% = $${total}.<br>3. Team B raised = $${total} × ${pB}% = <strong>$${amtB}</strong>.`;
+            const templates = [
+              [`${person} read ${p1}% of a novel on Monday and ${p2}% of it on Tuesday. If ${rem} pages were still unread, find the total number of pages in the novel.`, "pages"],
+              [`${person} spent ${p1}% of a travel budget on flights and ${p2}% on hotels. If $${rem} remained, find the total travel budget.`, ""],
+              [`A farmer sold ${p1}% of his apples in the morning and ${p2}% in the afternoon. If ${rem} apples were left, find the original number of apples.`, "apples"],
+              [`A factory completed ${p1}% of an order in Week 1 and ${p2}% in Week 2. If ${rem} items remained to be made, find the total number of items in the order.`, "items"],
+              [`${person} walked ${p1}% of a journey before lunch and ${p2}% after lunch. If ${rem} m remained, find the total distance of the journey.`, "m"]
+            ];
+            const [q, suf] = templates[s - 5];
+            questionText = q; answer = `${total}`;
+            if (suf) unitSuffix = suf; else unitPrefix = "$";
+            explanation = `1. Remaining percentage = 100% - ${p1}% - ${p2}% = ${remPct}%.<br>2. Total = ${rem} ÷ ${remPct}% = <strong>${unitPrefix}${total}${suf ? " " + suf : ""}</strong>.`;
           }
           break;
         }
         case "7.1f": {
-          if (s === 0) {
-            const b = rand(2, 10) * 20, pct = rand(2, 8) * 5, a = (b * (100 - pct)) / 100;
-            questionText = `A farm has ${a} apple trees and ${b} orange trees. By what percentage is the number of apple trees less than the number of orange trees?`;
-            answer = `${pct}%`;
-            explanation = `1. Difference = ${b} - ${a} = ${b - a}.<br>2. Reference ("than the number of orange trees") = ${b}.<br>3. Percentage = (${b - a} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
-          } else if (s === 1) {
-            const b = rand(2, 10) * 20, pct = rand(2, 8) * 5, a = (b * (100 + pct)) / 100;
-            questionText = `Building A is ${a} m tall and Building B is ${b} m tall. By what percentage is Building A taller than Building B?`;
-            answer = `${pct}%`;
-            explanation = `1. Difference = ${a} - ${b} = ${a - b} m.<br>2. Reference ("than Building B") = ${b} m.<br>3. Percentage = (${a - b} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
-          } else if (s === 2) {
-            const b = rand(4, 15) * 20, pct = rand(2, 7) * 5, a = (b * (100 - pct)) / 100;
-            questionText = `A backpack costs $${a} in Shop A and $${b} in Shop B. By what percentage is the backpack cheaper in Shop A than in Shop B?`;
-            answer = `${pct}%`;
-            explanation = `1. Difference = $${b} - $${a} = $${b - a}.<br>2. Reference ("than in Shop B") = $${b}.<br>3. Percentage = ($${b - a} ÷ $${b}) × 100% = <strong>${pct}%</strong>.`;
-          } else {
-            const b = rand(3, 9) * 20, pct = rand(2, 8) * 5, a = (b * (100 + pct)) / 100;
-            questionText = `Box A weighs ${a} kg and Box B weighs ${b} kg. By what percentage is Box A heavier than Box B?`;
-            answer = `${pct}%`;
-            explanation = `1. Difference = ${a} - ${b} = ${a - b} kg.<br>2. Reference ("than Box B") = ${b} kg.<br>3. Percentage = (${a - b} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
-          }
+          const b = rand(2, 10) * 20, pct = rand(2, 8) * 5;
+          const isLess = s % 2 === 0;
+          const a = isLess ? (b * (100 - pct)) / 100 : (b * (100 + pct)) / 100;
+          const items = [
+            [`A farm has ${a} apple trees and ${b} orange trees. By what percentage is the number of apple trees less than the number of orange trees?`, `${b}`],
+            [`Building A is ${a} m tall and Building B is ${b} m tall. By what percentage is Building A taller than Building B?`, `${b} m`],
+            [`A backpack costs $${a} in Shop A and $${b} in Shop B. By what percentage is the backpack cheaper in Shop A than in Shop B?`, `$${b}`],
+            [`Box A weighs ${a} kg and Box B weighs ${b} kg. By what percentage is Box A heavier than Box B?`, `${b} kg`],
+            [`${person} scored ${a} marks and ${otherPerson} scored ${b} marks in a test. By what percentage is ${person}'s score lower than ${otherPerson}'s score?`, `${b} marks`],
+            [`River A is ${a} km long and River B is ${b} km long. By what percentage is River A longer than River B?`, `${b} km`],
+            [`A concert ticket costs $${a} for students and $${b} for adults. By what percentage is a student ticket cheaper than an adult ticket?`, `$${b}`],
+            [`Train A travels at ${a} km/h and Train B travels at ${b} km/h. By what percentage is Train A faster than Train B?`, `${b} km/h`],
+            [`Pool A holds ${a} L of water and Pool B holds ${b} L. By what percentage is the volume of Pool A less than that of Pool B?`, `${b} L`],
+            [`${person} has ${a} stamps and ${otherPerson} has ${b} stamps. By what percentage does ${person} have more stamps than ${otherPerson}?`, `${b} stamps`]
+          ];
+          const [q, ref] = items[s];
+          questionText = q; answer = `${pct}%`;
+          explanation = `1. Difference = ${Math.abs(a - b)}.<br>2. Reference = ${ref}.<br>3. Percentage = (${Math.abs(a - b)} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
           break;
         }
         case "7.2a": {
@@ -537,47 +544,51 @@
           const orig = rand(2, 10) * 20, isInc = Math.random() < 0.5, pct = rand(1, 9) * 5;
           const change = (orig * pct) / 100, newVal = isInc ? orig + change : orig - change;
           answer = `${isInc ? "+" : "-"}${pct}%`;
-          if (s === 0) {
-            questionText = `${person}'s weight changed from ${orig} kg to ${newVal} kg over a year. Find the percentage change in ${person}'s weight.`;
-          } else if (s === 1) {
-            questionText = `The height of a potted plant changed from ${orig} cm to ${newVal} cm. Find the percentage change in its height.`;
-          } else if (s === 2) {
-            questionText = `The monthly fee of a sports club changed from $${orig} to $${newVal}. Find the percentage change in the monthly fee.`;
-          } else {
-            questionText = `The daily number of visitors to a park changed from ${orig} to ${newVal}. Find the percentage change in the number of visitors.`;
-          }
+          const templates = [
+            `${person}'s weight changed from ${orig} kg to ${newVal} kg over a year. Find the percentage change in ${person}'s weight.`,
+            `The height of a potted plant changed from ${orig} cm to ${newVal} cm. Find the percentage change in its height.`,
+            `The monthly fee of a sports club changed from $${orig} to $${newVal}. Find the percentage change in the monthly fee.`,
+            `The daily number of visitors to a park changed from ${orig} to ${newVal}. Find the percentage change in the number of visitors.`,
+            `The price of a bus ticket changed from $${orig} to $${newVal}. Find the percentage change in the ticket price.`,
+            `The number of members in a reading club changed from ${orig} to ${newVal}. Find the percentage change in membership.`,
+            `The volume of water in a reservoir changed from ${orig} L to ${newVal} L. Find the percentage change in volume.`,
+            `The length of a shadow changed from ${orig} cm to ${newVal} cm. Find the percentage change in its length.`,
+            `The weekly pocket money of ${person} changed from $${orig} to $${newVal}. Find the percentage change in pocket money.`,
+            `The number of books borrowed from a library changed from ${orig} to ${newVal}. Find the percentage change in the number of borrowed books.`
+          ];
+          questionText = templates[s];
           explanation = `1. Change = ${newVal} - ${orig} = ${isInc ? "+" : "-"}${change}.<br>2. Percentage change = (${isInc ? "+" : "-"}${change} ÷ ${orig}) × 100% = <strong>${answer}</strong>.`;
           break;
         }
         case "7.2b": {
-          if (s === 0) {
+          if (s < 4) {
             requiresSign = true;
             const orig = rand(4, 15) * 100, isInc = Math.random() < 0.5, pct = rand(1, 4) * 10;
             const change = (orig * pct) / 100, newVal = isInc ? orig + change : orig - change;
-            questionText = `After ${isInc ? "an increase" : "a decrease"} of ${pct}%, the price of a handbag became $${newVal}. Find the change in price.`;
+            const nouns = ["a handbag", "a bicycle", "a dining table", "a smartphone"];
+            questionText = `After ${isInc ? "an increase" : "a decrease"} of ${pct}%, the price of ${nouns[s]} became $${newVal}. Find the change in price.`;
             answer = `${isInc ? "+" : "-"}${change}`; unitPrefix = "$";
             explanation = `1. Original price = $${newVal} ÷ (1 ${isInc ? "+" : "-"} ${pct}%) = $${orig}.<br>2. Change = $${newVal} - $${orig} = <strong>${isInc ? "+" : "-"}$${change}</strong>.`;
-          } else if (s === 1) {
+          } else if (s < 7) {
             requiresSign = true;
             const orig = rand(3, 12) * 20, isInc = Math.random() < 0.5, pct = rand(1, 6) * 5;
             const change = (orig * pct) / 100;
-            questionText = isInc
-              ? `A metal rod is originally ${orig} cm long. After being heated, its length changes by +${pct}%. Find the change in its length.`
-              : `A metal rod is originally ${orig} cm long. After being cooled, its length changes by -${pct}%. Find the change in its length.`;
-            answer = `${isInc ? "+" : "-"}${change}`; unitSuffix = "cm";
-            explanation = `Change = ${orig} × (${isInc ? "+" : "-"}${pct}%) = <strong>${isInc ? "+" : "-"}${change} cm</strong>.`;
-          } else if (s === 2) {
+            const items = [
+              ["A metal rod", "cm", "long", "length"],
+              ["A bag of flour", "kg", "heavy", "weight"],
+              ["A bottle of juice", "mL", "full", "volume"]
+            ];
+            const [obj, u, adj, prop] = items[s - 4];
+            questionText = `${obj} is originally ${orig} ${u}. Its ${prop} changes by ${isInc ? "+" : "-"}${pct}%. Find the change in its ${prop}.`;
+            answer = `${isInc ? "+" : "-"}${change}`; unitSuffix = u;
+            explanation = `Change = ${orig} × (${isInc ? "+" : "-"}${pct}%) = <strong>${isInc ? "+" : "-"}${change} ${u}</strong>.`;
+          } else {
             const orig = rand(5, 20) * 100, isInc = Math.random() < 0.5, pct = rand(1, 4) * 10;
             const newVal = isInc ? (orig * (100 + pct)) / 100 : (orig * (100 - pct)) / 100;
-            questionText = `After ${isInc ? "a rise" : "a drop"} of ${pct}%, ${person}'s electricity bill is $${newVal}. Find the original electricity bill.`;
+            const bills = ["electricity bill", "water bill", "monthly rent"];
+            questionText = `After ${isInc ? "a rise" : "a drop"} of ${pct}%, ${person}'s ${bills[s - 7]} is $${newVal}. Find the original ${bills[s - 7]}.`;
             answer = `${orig}`; unitPrefix = "$";
-            explanation = `Original bill = $${newVal} ÷ (1 ${isInc ? "+" : "-"} ${pct}%) = <strong>$${orig}</strong>.`;
-          } else {
-            const orig = rand(2, 10) * 20, isInc = Math.random() < 0.5, pct = rand(1, 6) * 5;
-            const newVal = isInc ? (orig * (100 + pct)) / 100 : (orig * (100 - pct)) / 100;
-            questionText = `A parcel originally weighed ${orig} kg. Its weight ${isInc ? "increased" : "decreased"} by ${pct}%. Find the new weight of the parcel.`;
-            answer = `${newVal}`; unitSuffix = "kg";
-            explanation = `New weight = ${orig} × (1 ${isInc ? "+" : "-"} ${pct}%) = <strong>${newVal} kg</strong>.`;
+            explanation = `Original amount = $${newVal} ÷ (1 ${isInc ? "+" : "-"} ${pct}%) = <strong>$${orig}</strong>.`;
           }
           break;
         }
@@ -587,15 +598,19 @@
           const overall = ((100 + p1) * (100 - p2)) / 100 - 100;
           if (overall === 0) return generateQuestion("7.2c", depth + 1);
           answer = `${overall > 0 ? "+" : ""}${overall}%`;
-          if (s === 0) {
-            questionText = `The price of a collectible card increased by ${p1}% in the first year, and then decreased by ${p2}% in the second year. Find the overall percentage change in its price.`;
-          } else if (s === 1) {
-            questionText = `The length of a rectangle increases by ${p1}%, while its width decreases by ${p2}%. Find the percentage change in its area.`;
-          } else if (s === 2) {
-            questionText = `The number of visitors to a museum increased by ${p1}% in July, and then decreased by ${p2}% in August. Find the overall percentage change from June to August.`;
-          } else {
-            questionText = `The price of a share rose by ${p1}% on Monday, and then fell by ${p2}% on Tuesday. Find the overall percentage change in the share price over the two days.`;
-          }
+          const templates = [
+            `The price of a collectible card increased by ${p1}% in the first year, and then decreased by ${p2}% in the second year. Find the overall percentage change in its price.`,
+            `The length of a rectangle increases by ${p1}%, while its width decreases by ${p2}%. Find the percentage change in its area.`,
+            `The number of visitors to a museum increased by ${p1}% in July, and then decreased by ${p2}% in August. Find the overall percentage change from June to August.`,
+            `The price of a share rose by ${p1}% on Monday, and then fell by ${p2}% on Tuesday. Find the overall percentage change in the share price.`,
+            `${person}'s monthly savings increased by ${p1}% in May, and then decreased by ${p2}% in June. Find the overall percentage change in savings.`,
+            `The daily output of a factory increased by ${p1}% in the first week, and then dropped by ${p2}% in the second week. Find the overall percentage change.`,
+            `The base of a triangle increases by ${p1}%, while its height decreases by ${p2}%. Find the percentage change in the area of the triangle.`,
+            `The price of a plane ticket went up by ${p1}% in December, and then went down by ${p2}% in January. Find the overall percentage change in the ticket price.`,
+            `The number of subscribers to ${person}'s channel grew by ${p1}% last month, and then fell by ${p2}% this month. Find the overall percentage change.`,
+            `The speed of a train increased by ${p1}% in the first hour, and then decreased by ${p2}% in the second hour. Find the overall percentage change in its speed.`
+          ];
+          questionText = templates[s];
           explanation = `1. Let the original value be 100.<br>2. New value = 100 × (1 + ${p1}%) × (1 - ${p2}%) = ${100 + overall}.<br>3. Overall percentage change = <strong>${answer}</strong>.`;
           break;
         }
@@ -612,7 +627,13 @@
             [`A library has ${total} books, of which ${pA}% are Chinese books and the rest are English books`, "Chinese books", "English books", "the total number of books"],
             [`A company has ${total} employees, of whom ${pA}% are men and the rest are women`, "male employees", "female employees", "the total number of employees"],
             [`A bakery baked ${total} cakes, of which ${pA}% were chocolate cakes and the rest were vanilla cakes`, "chocolate cakes", "vanilla cakes", "the total number of cakes"],
-            [`A car park has ${total} vehicles, of which ${pA}% are electric cars and the rest are petrol cars`, "electric cars", "petrol cars", "the total number of vehicles"]
+            [`A car park has ${total} vehicles, of which ${pA}% are electric cars and the rest are petrol cars`, "electric cars", "petrol cars", "the total number of vehicles"],
+            [`A school has ${total} students, of which ${pA}% are boys and the rest are girls`, "boys", "girls", "the total number of students"],
+            [`A farm has ${total} fruit trees, of which ${pA}% are apple trees and the rest are pear trees`, "apple trees", "pear trees", "the total number of trees"],
+            [`A warehouse stores ${total} boxes, of which ${pA}% are small boxes and the rest are large boxes`, "small boxes", "large boxes", "the total number of boxes"],
+            [`A garden has ${total} flowers, of which ${pA}% are roses and the rest are lilies`, "roses", "lilies", "the total number of flowers"],
+            [`A shop sells ${total} drinks, of which ${pA}% are cold drinks and the rest are hot drinks`, "cold drinks", "hot drinks", "the total number of drinks"],
+            [`A cinema has ${total} seats, of which ${pA}% are standard seats and the rest are VIP seats`, "standard seats", "VIP seats", "the total number of seats"]
           ];
           const [intro, itemA, itemB, totName] = contexts[s];
           questionText = `${intro}. If the number of ${itemA} increases by ${incA}% and the number of ${itemB} decreases by ${decB}%, find the overall percentage change in ${totName}.`;
@@ -620,26 +641,34 @@
           break;
         }
         case "7.2e": {
-          if (s === 0 || s === 1) {
+          if (s < 5) {
             const xPct = pick([20, 40, 50, 60, 70, 80]);
             const ov = Math.round(0.3 * xPct - 10);
             answer = `${xPct}%`;
-            if (s === 0) {
-              questionText = `In a stamp collection, the number of local stamps increases by 20% and the number of foreign stamps decreases by 10%. If the total number of stamps changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of local stamps.`;
-            } else {
-              questionText = `In a school choir, the number of boys increases by 20% while the number of girls decreases by 10%. If the total number of members changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of boys.`;
-            }
-            explanation = `1. Let the original fraction be x.<br>2. 1.2x + 0.9(1 - x) = ${(100 + ov) / 100}.<br>3. 0.3x = ${(ov + 10) / 100} ⇒ x = <strong>${xPct}%</strong>.`;
+            const sets = [
+              ["stamp collection", "local stamps", "foreign stamps", "stamps"],
+              ["school choir", "boys", "girls", "members"],
+              ["toy shop", "board games", "puzzles", "items"],
+              ["aquarium", "goldfish", "guppies", "fish"],
+              ["music club", "violinists", "pianists", "musicians"]
+            ];
+            const [place, a, b, tot] = sets[s];
+            questionText = `In a ${place}, the number of ${a} increases by 20% and the number of ${b} decreases by 10%. If the total number of ${tot} changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of ${a}.`;
+            explanation = `1. Let the original fraction of ${a} be x.<br>2. 1.2x + 0.9(1 - x) = ${(100 + ov) / 100}.<br>3. 0.3x = ${(ov + 10) / 100} ⇒ x = <strong>${xPct}%</strong>.`;
           } else {
             const xPct = pick([20, 60, 80]);
             const ov = Math.round(0.5 * xPct - 20);
             answer = `${xPct}%`;
-            if (s === 2) {
-              questionText = `In a fruit shop, the number of apples increases by 30% and the number of oranges decreases by 20%. If the total number of fruits changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of apples.`;
-            } else {
-              questionText = `In a bookstore, the number of fiction books increases by 30% while the number of non-fiction books decreases by 20%. If the total number of books changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of fiction books.`;
-            }
-            explanation = `1. Let the original fraction be x.<br>2. 1.3x + 0.8(1 - x) = ${(100 + ov) / 100}.<br>3. 0.5x = ${(ov + 20) / 100} ⇒ x = <strong>${xPct}%</strong>.`;
+            const sets = [
+              ["fruit shop", "apples", "oranges", "fruits"],
+              ["bookstore", "fiction books", "non-fiction books", "books"],
+              ["pet shop", "cats", "dogs", "pets"],
+              ["sports team", "seniors", "juniors", "players"],
+              ["café", "coffees sold", "teas sold", "drinks sold"]
+            ];
+            const [place, a, b, tot] = sets[s - 5];
+            questionText = `In a ${place}, the number of ${a} increases by 30% while the number of ${b} decreases by 20%. If the total number of ${tot} changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of ${a}.`;
+            explanation = `1. Let the original fraction of ${a} be x.<br>2. 1.3x + 0.8(1 - x) = ${(100 + ov) / 100}.<br>3. 0.5x = ${(ov + 20) / 100} ⇒ x = <strong>${xPct}%</strong>.`;
           }
           break;
         }
@@ -647,17 +676,12 @@
           const cost = rand(2, 10) * 100, pct = rand(2, 10) * 5, isProfit = Math.random() < 0.5;
           const diff = (cost * pct) / 100, sp = isProfit ? cost + diff : cost - diff;
           answer = `${pct}%`;
-          if (s === 0) {
-            questionText = `A wooden chair has a cost price of $${cost} and is sold at a ${isProfit ? "profit" : "loss"} of $${diff}. Find the ${isProfit ? "profit" : "loss"} percentage.`;
+          const items = ["wooden chair", "pair of headphones", "bicycle", "painting", "camera", "desk", "guitar", "wristwatch", "backpack", "printer"];
+          if (s % 2 === 0) {
+            questionText = `A ${items[s]} has a cost price of $${cost} and is sold at a ${isProfit ? "profit" : "loss"} of $${diff}. Find the ${isProfit ? "profit" : "loss"} percentage.`;
             explanation = `${isProfit ? "Profit" : "Loss"} percentage = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
-          } else if (s === 1) {
-            questionText = `A pair of headphones was bought for $${cost} and sold for $${sp}. Find the ${isProfit ? "profit" : "loss"} percentage.`;
-            explanation = `1. ${isProfit ? "Profit" : "Loss"} = $${diff}.<br>2. Percentage = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
-          } else if (s === 2) {
-            questionText = `${person} bought a bicycle for $${cost} and later sold it for $${sp}. Find the percentage ${isProfit ? "profit" : "loss"}.`;
-            explanation = `1. ${isProfit ? "Profit" : "Loss"} = $${diff}.<br>2. Percentage = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
           } else {
-            questionText = `An art dealer bought a painting for $${cost} and sold it for $${sp}. Find the ${isProfit ? "profit" : "loss"} percentage.`;
+            questionText = `${person} bought a ${items[s]} for $${cost} and later sold it for $${sp}. Find the percentage ${isProfit ? "profit" : "loss"}.`;
             explanation = `1. ${isProfit ? "Profit" : "Loss"} = $${diff}.<br>2. Percentage = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
           }
           break;
@@ -666,41 +690,34 @@
           const cost = rand(5, 20) * 100, pct = rand(2, 8) * 5, isProfit = Math.random() < 0.5;
           const sp = isProfit ? (cost * (100 + pct)) / 100 : (cost * (100 - pct)) / 100;
           unitPrefix = "$";
-          if (s === 0) {
-            questionText = `${person} bought an antique vase for $${cost} and sold it at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find the selling price of the vase.`;
-            answer = `${sp}`;
-            explanation = `Selling price = $${cost} × (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${sp}</strong>.`;
-          } else if (s === 1) {
-            questionText = `A game console was sold for $${sp} at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find its cost price.`;
-            answer = `${cost}`;
-            explanation = `Cost price = $${sp} ÷ (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${cost}</strong>.`;
-          } else if (s === 2) {
-            questionText = `A shop bought a smartwatch for $${cost} and sold it at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find its selling price.`;
+          const items = ["antique vase", "game console", "smartwatch", "mountain bike", "coffee maker", "tablet", "leather sofa", "violin", "telescope", "microwave oven"];
+          if (s % 2 === 0) {
+            questionText = `${person} bought ${s === 0 ? "an" : "a"} ${items[s]} for $${cost} and sold it at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find its selling price.`;
             answer = `${sp}`;
             explanation = `Selling price = $${cost} × (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${sp}</strong>.`;
           } else {
-            questionText = `A mountain bike was sold for $${sp}, resulting in a ${isProfit ? "profit" : "loss"} of ${pct}%. Find the cost price of the mountain bike.`;
+            questionText = `A ${items[s]} was sold for $${sp} at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find its cost price.`;
             answer = `${cost}`;
             explanation = `Cost price = $${sp} ÷ (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${cost}</strong>.`;
           }
           break;
         }
         case "7.3c": {
-          if (s === 0 || s === 1) {
+          if (s < 5) {
             const k = pick([1, 2, 3, 4]), p = k * 10;
             const sp = (((100 + p) * (100 - p)) / 10) * rand(1, 2);
             const costA = (sp * 100) / (100 + p), costB = (sp * 100) / (100 - p);
             const lossPct = k * k;
-            const item = s === 0 ? "mobile phones" : "leather jackets";
-            questionText = `Two ${item} were sold for $${sp} each. One was sold at a profit of ${p}% and the other at a loss of ${p}%. Find the overall loss percentage.`;
+            const items = ["mobile phones", "leather jackets", "handbags", "digital cameras", "electric scooters"];
+            questionText = `Two ${items[s]} were sold for $${sp} each. One was sold at a profit of ${p}% and the other at a loss of ${p}%. Find the overall loss percentage.`;
             answer = `${lossPct}%`;
             explanation = `1. Cost A = $${costA}, Cost B = $${costB}. Total cost = $${costA + costB}.<br>2. Total selling price = $${sp * 2}. Overall loss % = ($${costA + costB - sp * 2} ÷ $${costA + costB}) × 100% = <strong>${lossPct}%</strong>.`;
           } else {
             const cost = rand(3, 10) * 100;
             const [p1, p2] = pick([[30, 10], [40, 20], [50, 10], [60, 20], [35, 5]]);
             const ans = (p1 - p2) / 2;
-            const item = s === 2 ? "watches" : "table lamps";
-            questionText = `A shop bought two ${item} for $${cost} each. One was sold at a profit of ${p1}% and the other at a loss of ${p2}%. Find the overall profit percentage.`;
+            const items = ["watches", "table lamps", "speakers", "suitcases", "keyboards"];
+            questionText = `A shop bought two ${items[s - 5]} for $${cost} each. One was sold at a profit of ${p1}% and the other at a loss of ${p2}%. Find the overall profit percentage.`;
             answer = `${ans}%`;
             explanation = `1. Total cost = $${cost * 2}.<br>2. Net profit = +$${(cost * p1) / 100} - $${(cost * p2) / 100} = +$${(cost * (p1 - p2)) / 100}.<br>3. Overall profit % = (${(cost * (p1 - p2)) / 100} ÷ ${cost * 2}) × 100% = <strong>${ans}%</strong>.`;
           }
@@ -709,54 +726,44 @@
         case "7.3d": {
           const cost = rand(2, 9) * 100, p1 = pick([20, 30, 40, 50]), p2 = pick([10, 20, 30]);
           const mid = (cost * (100 + p1)) / 100;
+          const isSecondProfit = s % 2 === 1;
+          const finalSP = isSecondProfit ? (mid * (100 + p2)) / 100 : (mid * (100 - p2)) / 100;
           unitPrefix = "$";
-          if (s === 0) {
-            const finalSP = (mid * (100 - p2)) / 100;
-            questionText = `A factory made a hairdryer at a cost of $${cost} and sold it to a shop at a profit of ${p1}%. The shop then sold it to a customer at a loss of ${p2}%. Find the final selling price.`;
-            answer = `${finalSP}`;
-            explanation = `1. Shop's cost = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Final selling price = $${mid} × (1 - ${p2}%) = <strong>$${finalSP}</strong>.`;
-          } else if (s === 1) {
-            const finalSP = (mid * (100 + p2)) / 100;
-            questionText = `A wholesaler bought a coffee machine for $${cost} and sold it to a retailer at ${artPct(p1)} ${p1}% profit. The retailer then sold it to a customer at ${artPct(p2)} ${p2}% profit. How much did the customer pay?`;
-            answer = `${finalSP}`;
-            explanation = `1. Retailer's cost = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Customer paid = $${mid} × (1 + ${p2}%) = <strong>$${finalSP}</strong>.`;
-          } else if (s === 2) {
-            const finalSP = (mid * (100 - p2)) / 100;
-            questionText = `${person} bought a vintage camera for $${cost} and sold it to a friend at ${artPct(p1)} ${p1}% profit. The friend later sold it online at ${artPct(p2)} ${p2}% loss. Find the final selling price.`;
-            answer = `${finalSP}`;
-            explanation = `1. Friend paid = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Final selling price = $${mid} × (1 - ${p2}%) = <strong>$${finalSP}</strong>.`;
-          } else {
-            const finalSP = (mid * (100 + p2)) / 100;
-            questionText = `A boutique bought a designer bag for $${cost} and sold it to ${person} at a profit of ${p1}%. Later, ${person} resold the bag at a profit of ${p2}%. Find the final selling price.`;
-            answer = `${finalSP}`;
-            explanation = `1. ${person} paid = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Final selling price = $${mid} × (1 + ${p2}%) = <strong>$${finalSP}</strong>.`;
-          }
+          const items = ["hairdryer", "coffee machine", "vintage camera", "designer bag", "headphones", "skateboard", "blender", "desk fan", "toaster", "monitor"];
+          questionText = `${person} bought a ${items[s]} for $${cost} and sold it to ${otherPerson} at ${artPct(p1)} ${p1}% profit. ${otherPerson} then sold it to a customer at ${artPct(p2)} ${p2}% ${isSecondProfit ? "profit" : "loss"}. Find the final selling price.`;
+          answer = `${finalSP}`;
+          explanation = `1. ${otherPerson} paid = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Final selling price = $${mid} × (1 ${isSecondProfit ? "+" : "-"} ${p2}%) = <strong>$${finalSP}</strong>.`;
           break;
         }
         case "7.3e": {
           unitPrefix = "$";
-          if (s === 0) {
-            const costCoat = rand(4, 10) * 100, spCoat = (costCoat * 130) / 100, spBag = rand(1, 3) * 100;
-            const totalSP = spCoat + spBag, diff = spCoat - spBag;
-            questionText = `A shop sold a coat at a 30% profit and a handbag. The total selling price of the two items was $${totalSP}, and the selling price of the coat was $${diff} higher than that of the handbag. Find the cost price of the coat.`;
-            answer = `${costCoat}`;
-            explanation = `1. Coat selling price = ($${totalSP} + $${diff}) ÷ 2 = $${spCoat}.<br>2. Coat cost price = $${spCoat} ÷ 1.3 = <strong>$${costCoat}</strong>.`;
-          } else if (s === 1) {
+          if (s < 3) {
+            const costA = rand(4, 10) * 100, spA = (costA * 130) / 100, spB = rand(1, 3) * 100;
+            const totalSP = spA + spB, diff = spA - spB;
+            const pairs = [["coat", "handbag"], ["blazer", "scarf"], ["suit", "tie"]];
+            const [itemA, itemB] = pairs[s];
+            questionText = `A shop sold a ${itemA} at a 30% profit and a ${itemB}. The total selling price of the two items was $${totalSP}, and the selling price of the ${itemA} was $${diff} higher than that of the ${itemB}. Find the cost price of the ${itemA}.`;
+            answer = `${costA}`;
+            explanation = `1. Selling price of ${itemA} = ($${totalSP} + $${diff}) ÷ 2 = $${spA}.<br>2. Cost price of ${itemA} = $${spA} ÷ 1.3 = <strong>$${costA}</strong>.`;
+          } else if (s < 6) {
             const cost = rand(2, 10) * 100, p1 = pick([10, 15, 20]), p2 = p1 + pick([10, 15, 20]);
             const diff = (cost * (p2 - p1)) / 100;
-            questionText = `If a jacket is sold at ${artPct(p2)} ${p2}% profit instead of ${artPct(p1)} ${p1}% profit, the shop earns $${diff} more. Find the cost price of the jacket.`;
+            const items = ["jacket", "armchair", "guitar"];
+            questionText = `If a ${items[s - 3]} is sold at ${artPct(p2)} ${p2}% profit instead of ${artPct(p1)} ${p1}% profit, ${person} earns $${diff} more. Find the cost price of the ${items[s - 3]}.`;
             answer = `${cost}`;
             explanation = `1. Difference in profit percentage = ${p2}% - ${p1}% = ${p2 - p1}%, which equals $${diff}.<br>2. Cost price = $${diff} ÷ ${p2 - p1}% = <strong>$${cost}</strong>.`;
-          } else if (s === 2) {
+          } else if (s < 8) {
             const cost = rand(2, 10) * 100, p1 = pick([10, 15, 20]), p2 = pick([5, 10, 15]);
             const diff = (cost * (p1 + p2)) / 100;
-            questionText = `The selling price of a desk at ${artPct(p1)} ${p1}% profit is $${diff} higher than its selling price at ${artPct(p2)} ${p2}% loss. Find the cost price of the desk.`;
+            const items = ["desk", "bookshelf"];
+            questionText = `The selling price of a ${items[s - 6]} at ${artPct(p1)} ${p1}% profit is $${diff} higher than its selling price at ${artPct(p2)} ${p2}% loss. Find the cost price of the ${items[s - 6]}.`;
             answer = `${cost}`;
             explanation = `1. Difference = (1 + ${p1}%) - (1 - ${p2}%) = ${p1 + p2}% of the cost price = $${diff}.<br>2. Cost price = $${diff} ÷ ${p1 + p2}% = <strong>$${cost}</strong>.`;
           } else {
             const cost = rand(3, 10) * 100, p1 = pick([5, 10, 15]), p2 = p1 + pick([10, 15, 20]);
             const diff = (cost * (p2 - p1)) / 100;
-            questionText = `Selling a sofa at ${artPct(p1)} ${p1}% loss brings in $${diff} more than selling it at ${artPct(p2)} ${p2}% loss. Find the cost price of the sofa.`;
+            const items = ["sofa", "dining set"];
+            questionText = `Selling a ${items[s - 8]} at ${artPct(p1)} ${p1}% loss brings in $${diff} more than selling it at ${artPct(p2)} ${p2}% loss. Find the cost price of the ${items[s - 8]}.`;
             answer = `${cost}`;
             explanation = `1. Difference = ${p2}% - ${p1}% = ${p2 - p1}% of the cost price = $${diff}.<br>2. Cost price = $${diff} ÷ ${p2 - p1}% = <strong>$${cost}</strong>.`;
           }
@@ -766,18 +773,16 @@
           const mp = rand(4, 20) * 100, discPct = rand(2, 10) * 5;
           const disc = (mp * discPct) / 100, sp = mp - disc;
           answer = `${discPct}%`;
-          if (s === 0) {
-            questionText = `The marked price of a tablet is $${mp}. It is sold for $${sp}. Find the discount percentage.`;
+          const items = ["tablet", "pair of running shoes", "suitcase", "desk lamp", "backpack", "jacket", "watch", "bicycle", "keyboard", "sunglasses"];
+          if (s % 3 === 0) {
+            questionText = `The marked price of a ${items[s]} is $${mp}. It is sold for $${sp}. Find the discount percentage.`;
             explanation = `1. Discount = $${mp} - $${sp} = $${disc}.<br>2. Discount percentage = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
-          } else if (s === 1) {
-            questionText = `A pair of running shoes has a marked price of $${mp}. During a sale, a discount of $${disc} is offered. Find the discount percentage.`;
+          } else if (s % 3 === 1) {
+            questionText = `A ${items[s]} has a marked price of $${mp}. During a sale, a discount of $${disc} is offered. Find the discount percentage.`;
             explanation = `Discount percentage = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
-          } else if (s === 2) {
-            questionText = `A suitcase was sold for $${sp} after a discount of $${disc}. Find the discount percentage.`;
-            explanation = `1. Marked price = $${sp} + $${disc} = $${mp}.<br>2. Discount percentage = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
           } else {
-            questionText = `A desk lamp is marked at $${mp}, and ${person} buys it for $${sp}. Find the discount percentage.`;
-            explanation = `1. Discount = $${mp} - $${sp} = $${disc}.<br>2. Discount percentage = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
+            questionText = `${person} bought a ${items[s]} for $${sp} after receiving a discount of $${disc}. Find the discount percentage.`;
+            explanation = `1. Marked price = $${sp} + $${disc} = $${mp}.<br>2. Discount percentage = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
           }
           break;
         }
@@ -785,20 +790,21 @@
           const mp = rand(4, 20) * 100, discPct = rand(2, 8) * 5;
           const disc = (mp * discPct) / 100, sp = mp - disc;
           unitPrefix = "$";
-          if (s === 0) {
-            questionText = `A camera lens was sold at ${artPct(discPct)} ${discPct}% discount for $${sp}. Find its marked price.`;
+          const items = ["camera lens", "television", "guitar", "winter coat", "dress", "tennis racket", "coffee table", "headphones", "printer", "handbag"];
+          if (s % 4 === 0) {
+            questionText = `A ${items[s]} was sold at ${artPct(discPct)} ${discPct}% discount for $${sp}. Find its marked price.`;
             answer = `${mp}`;
             explanation = `Marked price = $${sp} ÷ (1 - ${discPct}%) = <strong>$${mp}</strong>.`;
-          } else if (s === 1) {
-            questionText = `A television has a marked price of $${mp} and is sold at ${artPct(discPct)} ${discPct}% discount. Find its selling price.`;
+          } else if (s % 4 === 1) {
+            questionText = `A ${items[s]} has a marked price of $${mp} and is sold at ${artPct(discPct)} ${discPct}% discount. Find its selling price.`;
             answer = `${sp}`;
             explanation = `Selling price = $${mp} × (1 - ${discPct}%) = <strong>$${sp}</strong>.`;
-          } else if (s === 2) {
-            questionText = `A guitar is marked at $${mp} and sold at a discount of ${discPct}%. Find the discount amount.`;
+          } else if (s % 4 === 2) {
+            questionText = `A ${items[s]} is marked at $${mp} and sold at a discount of ${discPct}%. Find the discount amount.`;
             answer = `${disc}`;
             explanation = `Discount = $${mp} × ${discPct}% = <strong>$${disc}</strong>.`;
           } else {
-            questionText = `${person} saved $${disc} by buying a winter coat at ${artPct(discPct)} ${discPct}% discount. Find the marked price of the coat.`;
+            questionText = `${person} saved $${disc} by buying a ${items[s]} at ${artPct(discPct)} ${discPct}% discount. Find the marked price of the ${items[s]}.`;
             answer = `${mp}`;
             explanation = `Marked price = $${disc} ÷ ${discPct}% = <strong>$${mp}</strong>.`;
           }
@@ -807,65 +813,59 @@
         case "7.4c": {
           const pair = pick([{ d: 20, p: 20 }, { d: 40, p: 50 }, { d: 25, p: 20 }, { d: 20, p: 60 }]);
           const cost = rand(2, 10) * 100, sp = (cost * (100 + pair.p)) / 100, mp = (sp * 100) / (100 - pair.d);
-          if (s === 0) {
-            questionText = `A toy has a marked price of $${mp}. It is sold at ${artPct(pair.d)} ${pair.d}% discount, making a profit of ${pair.p}% on its cost. Find the cost price of the toy.`;
+          const items = ["toy", "jacket", "Bluetooth speaker", "school bag", "wristwatch", "suitcase", "lamp", "skateboard", "camera", "coat"];
+          if (s % 3 === 0) {
+            questionText = `A ${items[s]} has a marked price of $${mp}. It is sold at ${artPct(pair.d)} ${pair.d}% discount, making a profit of ${pair.p}% on its cost. Find the cost price of the ${items[s]}.`;
             answer = `${cost}`; unitPrefix = "$";
             explanation = `1. Selling price = $${mp} × (1 - ${pair.d}%) = $${sp}.<br>2. Cost price = $${sp} ÷ (1 + ${pair.p}%) = <strong>$${cost}</strong>.`;
-          } else if (s === 1) {
-            questionText = `A jacket costs $${cost}. The shop wants to sell it at ${artPct(pair.d)} ${pair.d}% discount and still make ${artPct(pair.p)} ${pair.p}% profit. What should the marked price be?`;
+          } else if (s % 3 === 1) {
+            questionText = `A ${items[s]} costs $${cost}. The shop wants to sell it at ${artPct(pair.d)} ${pair.d}% discount and still make ${artPct(pair.p)} ${pair.p}% profit. What should the marked price be?`;
             answer = `${mp}`; unitPrefix = "$";
             explanation = `1. Target selling price = $${cost} × (1 + ${pair.p}%) = $${sp}.<br>2. Marked price = $${sp} ÷ (1 - ${pair.d}%) = <strong>$${mp}</strong>.`;
-          } else if (s === 2) {
-            questionText = `A Bluetooth speaker costs $${cost} and is marked at $${mp}. If it is sold at ${artPct(pair.d)} ${pair.d}% discount, find the profit percentage.`;
+          } else {
+            questionText = `A ${items[s]} costs $${cost} and is marked at $${mp}. If it is sold at ${artPct(pair.d)} ${pair.d}% discount, find the profit percentage.`;
             answer = `${pair.p}%`;
             explanation = `1. Selling price = $${mp} × (1 - ${pair.d}%) = $${sp}.<br>2. Profit = $${sp} - $${cost} = $${sp - cost}.<br>3. Profit percentage = ($${sp - cost} ÷ $${cost}) × 100% = <strong>${pair.p}%</strong>.`;
-          } else {
-            questionText = `A school bag is marked at $${mp} and sold at a discount of ${pair.d}%. If the shop makes a profit of ${pair.p}%, find the cost price of the bag.`;
-            answer = `${cost}`; unitPrefix = "$";
-            explanation = `1. Selling price = $${mp} × (1 - ${pair.d}%) = $${sp}.<br>2. Cost price = $${sp} ÷ (1 + ${pair.p}%) = <strong>$${cost}</strong>.`;
           }
           break;
         }
         case "7.4d": {
           const [x, y, ans] = pick([[1,1,50], [3,1,25], [4,1,20], [3,2,40], [9,1,10], [7,3,30]]);
-          const items = ["cartons of milk", "notebooks", "bakery buns", "bottles of juice"];
-          questionText = `A supermarket runs a "Buy ${x}, get ${y} free" promotion on ${items[s]}. Find the maximum discount percentage a customer can enjoy.`;
+          const items = [
+            "cartons of milk", "notebooks", "bakery buns", "bottles of juice", "packets of biscuits",
+            "bars of chocolate", "towels", "socks", "pens", "cans of soup"
+          ];
+          questionText = `A shop runs a "Buy ${x}, get ${y} free" promotion on ${items[s]}. Find the maximum discount percentage ${person} can enjoy.`;
           answer = `${ans}%`;
           explanation = `1. Total items received = ${x} + ${y} = ${x + y}, with ${y} free.<br>2. Maximum discount percentage = (${y} ÷ ${x + y}) × 100% = <strong>${ans}%</strong>.`;
           break;
         }
         case "7.4e": {
           unitPrefix = "$";
-          if (s === 0) {
+          const items = ["laptop", "watch", "camera", "printer", "tablet", "bicycle", "monitor", "sofa", "coffee maker", "speaker"];
+          if (s < 4) {
             const [m, d, netPct] = pick([[20,10,8], [50,20,20], [40,10,26], [50,10,35]]);
             const cost = rand(2, 8) * 500, profit = (cost * netPct) / 100;
-            questionText = `The marked price of a laptop is ${m}% higher than its cost price. It is sold at ${artPct(d)} ${d}% discount, earning a profit of $${profit}. Find the cost price of the laptop.`;
+            questionText = `The marked price of a ${items[s]} is ${m}% higher than its cost price. It is sold at ${artPct(d)} ${d}% discount, earning a profit of $${profit}. Find the cost price of the ${items[s]}.`;
             answer = `${cost}`;
             explanation = `1. Marked price = ${(100 + m) / 100}C; selling price = ${(100 + netPct) / 100}C.<br>2. Profit = ${netPct}% of C = $${profit} ⇒ C = <strong>$${cost}</strong>.`;
-          } else if (s === 1) {
+          } else if (s < 7) {
             const [m, d, netPct] = pick([[20,10,8], [50,20,20], [40,10,26], [50,10,35]]);
             const cost = rand(2, 8) * 500, sp = (cost * (100 + netPct)) / 100;
-            questionText = `A watch is marked ${m}% above its cost price. After ${artPct(d)} ${d}% discount, it is sold for $${sp}. Find the cost price of the watch.`;
+            questionText = `A ${items[s]} is marked ${m}% above its cost price. After ${artPct(d)} ${d}% discount, it is sold for $${sp}. Find the cost price of the ${items[s]}.`;
             answer = `${cost}`;
             explanation = `1. Selling price = (1 + ${m}%) × (1 - ${d}%) × Cost = ${(100 + netPct) / 100} × Cost.<br>2. Cost price = $${sp} ÷ ${(100 + netPct) / 100} = <strong>$${cost}</strong>.`;
-          } else if (s === 2) {
+          } else {
             const mp = rand(4, 20) * 100, d1 = pick([10, 15, 20]), d2 = d1 + pick([10, 15, 20]);
             const diff = (mp * (d2 - d1)) / 100;
-            questionText = `A camera costs $${diff} less when sold at ${artPct(d2)} ${d2}% discount than when sold at ${artPct(d1)} ${d1}% discount. Find the marked price of the camera.`;
+            questionText = `A ${items[s]} costs $${diff} less when sold at ${artPct(d2)} ${d2}% discount than when sold at ${artPct(d1)} ${d1}% discount. Find the marked price of the ${items[s]}.`;
             answer = `${mp}`;
             explanation = `1. Difference in discount = ${d2}% - ${d1}% = ${d2 - d1}% of the marked price = $${diff}.<br>2. Marked price = $${diff} ÷ ${d2 - d1}% = <strong>$${mp}</strong>.`;
-          } else {
-            const [m, d, netPct] = pick([[20,10,8], [50,20,20], [40,10,26], [50,10,35]]);
-            const cost = rand(2, 6) * 500, profit = (cost * netPct) / 100;
-            questionText = `A printer is marked ${m}% higher than its cost price. When it is sold at a discount of ${d}%, the shop makes a profit of $${profit}. Find the cost price of the printer.`;
-            answer = `${cost}`;
-            explanation = `1. Selling price = (1 + ${m}%) × (1 - ${d}%) × Cost = ${(100 + netPct) / 100} × Cost.<br>2. Profit = ${netPct}% of Cost = $${profit} ⇒ Cost = <strong>$${cost}</strong>.`;
           }
           break;
         }
       }
 
-      // Safety guard: guarantee non-zero integer answer and integer-only numbers in questionText
       const numAns = Number(answer.replace(/[^0-9-]/g, ""));
       if (depth < 10 && (!Number.isInteger(numAns) || numAns === 0 || /\d\.\d/.test(questionText))) {
         return generateQuestion(subId, depth + 1);
