@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>G7 Percentages Mastery & Live Leaderboard</title>
-  <!-- Tailwind CSS & FontAwesome -->
+  <title>G7 Chapter 7: Percentages Mastery Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
   <style>
@@ -22,8 +21,8 @@
       <div class="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
         <i class="fa-solid fa-percent text-3xl text-indigo-600"></i>
       </div>
-      <h1 class="text-2xl font-extrabold text-slate-800 mb-2">Percentages Portal</h1>
-      <p class="text-slate-500 text-sm mb-6">Sign in with your school Google account to access your practice and live leaderboard.</p>
+      <h1 class="text-2xl font-extrabold text-slate-800 mb-2">Percentages Mastery Portal</h1>
+      <p class="text-slate-500 text-sm mb-6">Sign in with your authorized Google account to save your progress and join the class leaderboard.</p>
 
       <button id="google-login-btn" type="button" class="w-full flex items-center justify-center gap-3 bg-white border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 disabled:opacity-60 text-slate-700 font-semibold py-3 px-4 rounded-xl shadow-sm transition cursor-pointer">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5" />
@@ -34,8 +33,7 @@
         Popup blocked? Click here to sign in via redirect
       </button>
 
-
-      <p id="login-error" class="hidden mt-4 text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-3 text-left"></p>
+      <p id="login-error" class="hidden mt-4 text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-3 text-left break-words"></p>
     </div>
   </div>
 
@@ -49,15 +47,13 @@
           </div>
           <div>
             <h1 class="text-lg font-bold text-slate-800">Chapter 7: Percentages</h1>
-            <p class="text-xs text-slate-500">Live Practice & Student Leaderboard</p>
+            <p class="text-xs text-slate-500">Online Practice &amp; Live Leaderboard</p>
           </div>
         </div>
-        <div class="flex items-center gap-4">
-          <!-- Teacher Console Button -->
-          <button id="teacher-console-btn" class="hidden bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
-            <i class="fa-solid fa-chalkboard-user mr-1.5"></i> Teacher Console
+        <div class="flex items-center gap-3 sm:gap-4">
+          <button id="teacher-console-btn" type="button" class="hidden bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+            <i class="fa-solid fa-chalkboard-user mr-1.5"></i>Teacher Console
           </button>
-
           <div class="text-right">
             <p id="student-name" class="text-sm font-semibold text-slate-800"></p>
             <p id="student-email" class="text-xs text-slate-400"></p>
@@ -65,7 +61,7 @@
           <div class="bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl">
             <span id="student-score" class="text-amber-700 font-extrabold text-sm">0 pts</span>
           </div>
-          <button id="logout-btn" title="Sign Out" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg hover:bg-slate-100 transition">
+          <button id="logout-btn" type="button" title="Sign Out" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg hover:bg-slate-100 transition">
             <i class="fa-solid fa-right-from-bracket"></i>
           </button>
         </div>
@@ -75,13 +71,12 @@
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
       <!-- Curriculum -->
       <div class="lg:col-span-3 space-y-6">
-        <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white p-6 rounded-2xl shadow-md">
-          <h2 class="text-lg font-bold mb-1">Pass Criteria</h2>
+        <div class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-6 rounded-2xl shadow-md">
+          <h2 class="text-lg font-bold mb-1">Mastery Rules</h2>
           <p class="text-indigo-100 text-sm">
-            Get <strong>3 correct answers in a row</strong> to pass a sub-section (+5 pts). Pass all sub-sections in a topic to unlock its <strong>10-Question Quiz</strong>. Score 10/10 to pass (+20 pts).
+            Get <strong>3 correct answers in a row</strong> to pass a sub-section (+5 pts, one-time). Pass all sub-sections in a topic to unlock its <strong>10-Question Quiz</strong>. Score <strong>10/10</strong> to pass (+20 pts each time)!
           </p>
         </div>
-
         <div id="curriculum-container" class="space-y-6"></div>
       </div>
 
@@ -107,28 +102,25 @@
           <span id="modal-badge" class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase"></span>
           <h3 id="modal-title" class="text-lg font-bold text-slate-800 mt-1"></h3>
         </div>
-        <button id="close-modal-btn" class="text-slate-400 hover:text-slate-700 p-1">
+        <button id="close-modal-btn" type="button" class="text-slate-400 hover:text-slate-700 p-1">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
 
       <div class="p-6 space-y-5">
-        <!-- Stats Bar -->
         <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm">
           <span id="stat-left" class="font-bold text-indigo-600"></span>
           <span id="stat-right" class="font-semibold text-slate-600"></span>
         </div>
 
-        <!-- Question -->
         <div class="bg-indigo-50/60 p-5 rounded-2xl border border-indigo-100">
           <p class="text-xs uppercase tracking-wider font-bold text-indigo-500 mb-2">Question</p>
           <p id="question-text" class="text-slate-800 font-medium text-base sm:text-lg leading-relaxed"></p>
           <p id="sign-reminder" class="hidden mt-2 text-xs font-semibold text-amber-700 bg-amber-100/70 inline-block px-2.5 py-1 rounded-md">
-            <i class="fa-solid fa-circle-info mr-1"></i> Remember to include the "+" or "-" sign for the change!
+            <i class="fa-solid fa-circle-info mr-1"></i> Include "+" for positive change or "-" for negative change!
           </p>
         </div>
 
-        <!-- Answer + Built-in Keyboard -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <div class="space-y-3">
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Your Answer (Integer Only)</label>
@@ -137,42 +129,40 @@
               <input type="text" id="answer-input" readonly placeholder="Use keypad..." class="w-full px-4 py-3.5 text-xl font-bold text-center text-slate-800 focus:outline-none bg-white" />
               <span id="unit-suffix" class="hidden px-3.5 py-3.5 bg-slate-100 text-slate-600 font-bold border-l border-slate-200"></span>
             </div>
-            <button id="submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold py-3.5 rounded-xl shadow transition">
+            <button id="submit-btn" type="button" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold py-3.5 rounded-xl shadow transition">
               Submit Answer
             </button>
           </div>
 
-          <!-- On-screen Keypad -->
           <div id="keypad" class="bg-slate-100 p-3 rounded-2xl grid grid-cols-4 gap-2">
-            <button data-key="7" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">7</button>
-            <button data-key="8" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">8</button>
-            <button data-key="9" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">9</button>
-            <button data-key="backspace" class="key-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-lg"><i class="fa-solid fa-delete-left"></i></button>
+            <button type="button" data-key="7" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">7</button>
+            <button type="button" data-key="8" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">8</button>
+            <button type="button" data-key="9" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">9</button>
+            <button type="button" data-key="backspace" class="key-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-lg"><i class="fa-solid fa-delete-left"></i></button>
 
-            <button data-key="4" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">4</button>
-            <button data-key="5" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">5</button>
-            <button data-key="6" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">6</button>
-            <button data-key="+" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">+</button>
+            <button type="button" data-key="4" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">4</button>
+            <button type="button" data-key="5" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">5</button>
+            <button type="button" data-key="6" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">6</button>
+            <button type="button" data-key="+" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">+</button>
 
-            <button data-key="1" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">1</button>
-            <button data-key="2" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">2</button>
-            <button data-key="3" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">3</button>
-            <button data-key="-" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">-</button>
+            <button type="button" data-key="1" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">1</button>
+            <button type="button" data-key="2" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">2</button>
+            <button type="button" data-key="3" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200">3</button>
+            <button type="button" data-key="-" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">-</button>
 
-            <button data-key="0" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200 col-span-2">0</button>
-            <button data-key="%" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">%</button>
-            <button data-key="clear" class="key-btn bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-3 rounded-lg border border-rose-200">C</button>
+            <button type="button" data-key="0" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200 col-span-2">0</button>
+            <button type="button" data-key="%" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">%</button>
+            <button type="button" data-key="clear" class="key-btn bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-3 rounded-lg border border-rose-200">C</button>
           </div>
         </div>
 
-        <!-- Step-by-step Explanation -->
         <div id="explanation-box" class="hidden p-5 rounded-xl border">
           <div class="flex items-center gap-2 mb-2">
             <span id="explanation-icon" class="text-xl"></span>
             <h4 id="explanation-title" class="font-bold text-base"></h4>
           </div>
           <div id="explanation-text" class="text-sm text-slate-700 leading-relaxed space-y-1 mb-4"></div>
-          <button id="next-btn" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"></button>
+          <button id="next-btn" type="button" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"></button>
         </div>
       </div>
     </div>
@@ -180,44 +170,64 @@
 
   <!-- TEACHER CONSOLE MODAL -->
   <div id="teacher-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-6">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-6">
       <div class="flex justify-between items-center border-b border-slate-200 pb-3">
         <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-chalkboard-user mr-2"></i>Teacher Console</h3>
-        <button id="close-teacher-btn" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+        <button id="close-teacher-btn" type="button" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
       </div>
 
-      <!-- Action Buttons -->
       <div class="flex flex-wrap gap-3">
-        <button id="export-csv-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
-          <i class="fa-solid fa-file-csv mr-1.5"></i> Export Student Progress (CSV)
+        <button id="export-csv-btn" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+          <i class="fa-solid fa-file-csv mr-1.5"></i>Export Student Progress (CSV)
         </button>
       </div>
 
-      <!-- Whitelist management -->
       <div class="space-y-3">
-        <h4 class="font-bold text-sm text-slate-700">Manage Authorized Student Gmails</h4>
+        <h4 class="font-bold text-sm text-slate-700">Authorized Student Emails</h4>
         <div class="flex gap-2">
           <input type="email" id="new-student-email" placeholder="student@gmail.com" class="border border-slate-300 rounded-xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-indigo-500" />
-          <button id="add-email-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shrink-0">
-            Add Student
+          <button id="add-email-btn" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shrink-0">
+            Add Email
           </button>
         </div>
-        <div class="border border-slate-200 rounded-xl max-h-[250px] overflow-y-auto p-3 bg-slate-50 space-y-1.5" id="whitelist-container">
-          <!-- Whitelist rendered dynamically -->
-        </div>
+        <div id="whitelist-container" class="border border-slate-200 rounded-xl max-h-[240px] overflow-y-auto p-3 bg-slate-50 space-y-1.5"></div>
       </div>
     </div>
   </div>
 
-  <!-- FIREBASE & APP LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithRedirect, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, getDocs, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      getDocs,
+      collection,
+      query,
+      orderBy,
+      limit,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 1. AUTO-CONFIGURED FIREBASE CREDENTIALS (Pre-filled from your screenshot!)
-    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function showLoginError(msg) {
+      const el = $("login-error");
+      el.innerText = msg;
+      el.classList.remove("hidden");
+    }
+
+    // 1. Firebase Config (Pre-filled for grade-7-cyh)
     const firebaseConfig = {
       apiKey: "AIzaSyBs0Iwu9yqYawn3s49yruS0uTciWL_N2lY",
       authDomain: "grade-7-cyh.firebaseapp.com",
@@ -228,15 +238,47 @@
       measurementId: "G-VP23R61EDW"
     };
 
-    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
 
-    // =========================================================================
-    // 2. CURRICULUM DEFINITION
-    // =========================================================================
+    // 2. Teacher & Whitelist Settings
+    const TEACHER_EMAILS = [
+      "yhchan01@puikiu.edu.hk"
+      // You can add your personal Gmail here too, e.g. "yourname@gmail.com"
+    ];
+
+    let authorizedEmails = [...TEACHER_EMAILS];
+    const ALLOWED_DOMAINS = ["puikiu.edu.hk"]; // Set to [] if you only want specific emails in the whitelist
+
+    async function loadWhitelist() {
+      try {
+        const snap = await getDoc(doc(db, "settings", "whitelist"));
+        if (snap.exists() && Array.isArray(snap.data().emails)) {
+          authorizedEmails = snap.data().emails;
+        } else {
+          await setDoc(doc(db, "settings", "whitelist"), { emails: authorizedEmails });
+        }
+      } catch (err) {
+        console.warn("Whitelist fallback:", err.message);
+      }
+    }
+
+    function isTeacher(email) {
+      return TEACHER_EMAILS.map(e => e.toLowerCase()).includes((email || "").toLowerCase());
+    }
+
+    function isAuthorizedEmail(email) {
+      const lower = (email || "").toLowerCase();
+      if (isTeacher(lower)) return true;
+      if (authorizedEmails.map(e => e.toLowerCase()).includes(lower)) return true;
+      const domain = lower.split("@")[1];
+      return ALLOWED_DOMAINS.map(d => d.toLowerCase()).includes(domain);
+    }
+
+    // 3. Curriculum
     const CURRICULUM = [
       {
         id: "7.1", title: "Review on Percentages",
@@ -281,40 +323,7 @@
       }
     ];
 
-    // =========================================================================
-    // 3. STUDENT WHITELIST & LOGIC
-    // =========================================================================
-    let authorizedEmails = ["teacher@gmail.com", "cyh.teacher@gmail.com"]; 
-    const ALLOWED_DOMAINS = ["puikiu.edu.hk"]; // Add your school domain here
-
-    async function loadWhitelist() {
-      try {
-        const snap = await getDoc(doc(db, "settings", "whitelist"));
-        if (snap.exists() && snap.data().emails) {
-          authorizedEmails = snap.data().emails;
-        } else {
-          // Initialize DB with defaults
-          await setDoc(doc(db, "settings", "whitelist"), { emails: authorizedEmails });
-        }
-      } catch (err) {
-        console.log("Using default whitelist: ", err.message);
-      }
-    }
-
-    function isAuthorizedEmail(email) {
-      const lower = (email || "").toLowerCase();
-      if (authorizedEmails.map(e => e.toLowerCase()).includes(lower)) return true;
-      const domain = lower.split("@")[1];
-      return ALLOWED_DOMAINS.map(d => d.toLowerCase()).includes(domain);
-    }
-
-    function isTeacher(email) {
-      return ["adachan0923@gmail.com", "yhchan01@puikiu.edu.hk"].includes((email || "").toLowerCase());
-    }
-
-    // =========================================================================
-    // 4. DYNAMIC INTEGER-ONLY QUESTION GENERATORS
-    // =========================================================================
+    // 4. Dynamic Integer-Only Question Generators
     const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
     const pick = (arr) => arr[rand(0, arr.length - 1)];
 
@@ -387,7 +396,7 @@
           const a = b * (100 - pct) / 100;
           questionText = `A farm has ${a} apple trees and ${b} orange trees. By what percentage is the number of apple trees less than the number of orange trees?`;
           answer = `${pct}%`;
-          explanation = `1. Difference = ${b} - ${a} = ${b - a}.<br>2. The reference ("than orange trees") is ${b}.<br>3. Percentage = (${b - a} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
+          explanation = `1. Difference = ${b} - ${a} = ${b - a}.<br>2. Reference ("than orange trees") = ${b}.<br>3. Percentage = (${b - a} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
           break;
         }
         case "7.2a": {
@@ -410,4 +419,555 @@
           const change = orig * pct / 100;
           const newVal = isInc ? orig + change : orig - change;
           questionText = `After ${isInc ? "an increase" : "a decrease"} of ${pct}%, the price of a handbag becomes $${newVal}. Find the change in price.`;
-          a
+          answer = `${isInc ? "+" : "-"}${change}`;
+          unitPrefix = "$";
+          explanation = `1. Original price = $${newVal} ÷ (1 ${isInc ? "+" : "-"} ${pct}%) = $${orig}.<br>2. Change = $${newVal} - $${orig} = <strong>${isInc ? "+" : "-"}$${change}</strong>.`;
+          break;
+        }
+        case "7.2c": {
+          requiresSign = true;
+          const p1 = pick([10, 20, 30, 40, 50]);
+          const p2 = pick([10, 20, 30, 40]);
+          const overall = ((100 + p1) * (100 - p2)) / 100 - 100;
+          if (overall === 0) return generateQuestion("7.2c");
+          questionText = `The price of a collectible card increases by ${p1}% in the first year, and then decreases by ${p2}% in the second year. Find the overall percentage change.`;
+          answer = `${overall > 0 ? "+" : ""}${overall}%`;
+          explanation = `1. Let original price = 100.<br>2. New price = 100 × (1 + ${p1}%) × (1 - ${p2}%) = ${100 + overall}.<br>3. Overall percentage change = <strong>${answer}</strong>.`;
+          break;
+        }
+        case "7.2d": {
+          requiresSign = true;
+          const total = rand(2, 5) * 1000;
+          const pC = pick([40, 60]);
+          const pE = 100 - pC;
+          const incC = pick([10, 20, 30, 40]);
+          const decE = pick([10, 20, 30]);
+          const overall = (pC * incC - pE * decE) / 100;
+          if (overall === 0) return generateQuestion("7.2d");
+          const cBooks = total * pC / 100, eBooks = total * pE / 100;
+          const dC = cBooks * incC / 100, dE = eBooks * decE / 100;
+          questionText = `A library has ${total} books, of which ${pC}% are Chinese and the rest are English. If Chinese books increase by ${incC}% and English books decrease by ${decE}%, find the overall percentage change in total books.`;
+          answer = `${overall > 0 ? "+" : ""}${overall}%`;
+          explanation = `1. Chinese = ${cBooks} (+${dC}), English = ${eBooks} (-${dE}).<br>2. Net change = +${dC} - ${dE} = ${dC - dE > 0 ? "+" : ""}${dC - dE}.<br>3. Overall % change = (${dC - dE} ÷ ${total}) × 100% = <strong>${answer}</strong>.`;
+          break;
+        }
+        case "7.2e": {
+          const xPct = pick([20, 40, 50, 60, 70, 80]);
+          const ov = Math.round(0.3 * xPct - 10);
+          questionText = `In a stamp collection, local stamps increase by 20% and foreign stamps decrease by 10%. If the total number of stamps changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of local stamps.`;
+          answer = `${xPct}%`;
+          explanation = `1. Let original fraction of local stamps be x.<br>2. 1.2x + 0.9(1 - x) = ${(100 + ov) / 100}.<br>3. 0.3x = ${(ov + 10) / 100} ⇒ x = ${xPct / 100} = <strong>${xPct}%</strong>.`;
+          break;
+        }
+        case "7.3a": {
+          const cost = rand(4, 20) * 50;
+          const pct = rand(2, 10) * 5;
+          const isProfit = Math.random() < 0.5;
+          const diff = cost * pct / 100;
+          questionText = `A chair has a cost price of $${cost} and is sold at a ${isProfit ? "profit" : "loss"} of $${diff}. Find the ${isProfit ? "profit" : "loss"} percentage.`;
+          answer = `${pct}%`;
+          explanation = `${isProfit ? "Profit" : "Loss"} percentage = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
+          break;
+        }
+        case "7.3b": {
+          const cost = rand(5, 20) * 100;
+          const pct = rand(2, 8) * 5;
+          const isProfit = Math.random() < 0.5;
+          const sp = isProfit ? cost * (100 + pct) / 100 : cost * (100 - pct) / 100;
+          questionText = `Tim bought an antique vase for $${cost} and sold it at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find the selling price.`;
+          answer = `${sp}`;
+          unitPrefix = "$";
+          explanation = `Selling Price = $${cost} × (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${sp}</strong>.`;
+          break;
+        }
+        case "7.3c": {
+          const k = pick([1, 2, 3, 4]);
+          const p = k * 10;
+          const sp = ((100 + p) * (100 - p)) / 10 * rand(1, 2);
+          const costA = sp * 100 / (100 + p);
+          const costB = sp * 100 / (100 - p);
+          const lossPct = k * k;
+          questionText = `Two phones are sold for $${sp} each. One is sold at a profit of ${p}% and the other at a loss of ${p}%. Find the overall loss percentage.`;
+          answer = `${lossPct}%`;
+          explanation = `1. Cost A = $${costA}, Cost B = $${costB}.<br>2. Total Cost = $${costA + costB}, Total Selling Price = $${sp * 2}.<br>3. Overall Loss % = ($${costA + costB - sp * 2} ÷ $${costA + costB}) × 100% = <strong>${lossPct}%</strong>.`;
+          break;
+        }
+        case "7.3d": {
+          const cost = rand(2, 9) * 100;
+          const p1 = pick([20, 30, 40, 50]);
+          const p2 = pick([10, 20, 30]);
+          const mid = cost * (100 + p1) / 100;
+          const finalSP = mid * (100 - p2) / 100;
+          questionText = `A factory makes a gadget at a cost of $${cost} and sells it to a shop at a profit of ${p1}%. The shop then sells it to a customer at a loss of ${p2}%. Find the final selling price.`;
+          answer = `${finalSP}`;
+          unitPrefix = "$";
+          explanation = `1. Shop's cost = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Final selling price = $${mid} × (1 - ${p2}%) = <strong>$${finalSP}</strong>.`;
+          break;
+        }
+        case "7.3e": {
+          const costCoat = rand(2, 8) * 100;
+          const spCoat = costCoat * 130 / 100;
+          const spBag = rand(1, 3) * 100;
+          const totalSP = spCoat + spBag;
+          const diff = spCoat - spBag;
+          questionText = `A shop sells a coat at a 30% profit and a bag. Their total selling price is $${totalSP}, and the coat's selling price is $${diff} higher than the bag's. Find the cost price of the coat.`;
+          answer = `${costCoat}`;
+          unitPrefix = "$";
+          explanation = `1. Coat Selling Price = ($${totalSP} + $${diff}) ÷ 2 = $${spCoat}.<br>2. Cost of coat = $${spCoat} ÷ 1.3 = <strong>$${costCoat}</strong>.`;
+          break;
+        }
+        case "7.4a": {
+          const mp = rand(4, 20) * 100;
+          const discPct = rand(2, 10) * 5;
+          const sp = mp * (100 - discPct) / 100;
+          questionText = `The marked price of a tablet is $${mp}. It is sold for $${sp}. Find the discount percentage.`;
+          answer = `${discPct}%`;
+          explanation = `1. Discount = $${mp} - $${sp} = $${mp - sp}.<br>2. Discount % = ($${mp - sp} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
+          break;
+        }
+        case "7.4b": {
+          const mp = rand(4, 20) * 100;
+          const discPct = rand(2, 8) * 5;
+          const sp = mp * (100 - discPct) / 100;
+          questionText = `A camera lens is sold at a ${discPct}% discount for $${sp}. Find its marked price.`;
+          answer = `${mp}`;
+          unitPrefix = "$";
+          explanation = `Marked Price = $${sp} ÷ (1 - ${discPct}%) = <strong>$${mp}</strong>.`;
+          break;
+        }
+        case "7.4c": {
+          const pair = pick([{ d: 20, p: 20 }, { d: 40, p: 50 }, { d: 25, p: 20 }, { d: 20, p: 60 }]);
+          const cost = rand(2, 10) * 100;
+          const sp = cost * (100 + pair.p) / 100;
+          const mp = sp * 100 / (100 - pair.d);
+          questionText = `A toy has a marked price of $${mp}. It is sold at a ${pair.d}% discount, making a profit of ${pair.p}% on cost. Find the cost price of the toy.`;
+          answer = `${cost}`;
+          unitPrefix = "$";
+          explanation = `1. Selling Price = $${mp} × (1 - ${pair.d}%) = $${sp}.<br>2. Cost Price = $${sp} ÷ (1 + ${pair.p}%) = <strong>$${cost}</strong>.`;
+          break;
+        }
+        case "7.4d": {
+          const [x, y, ans] = pick([[1,1,50], [3,1,25], [4,1,20], [3,2,40], [9,1,10], [7,3,30]]);
+          questionText = `In a "Buy ${x} get ${y} free" promotion, find the maximum discount percentage a customer can enjoy.`;
+          answer = `${ans}%`;
+          explanation = `1. Total items received = ${x} + ${y} = ${x + y}, with ${y} free.<br>2. Max discount % = (${y} ÷ ${x + y}) × 100% = <strong>${ans}%</strong>.`;
+          break;
+        }
+        case "7.4e": {
+          const [m, d, netPct] = pick([[20,10,8], [50,20,20], [40,10,26], [50,10,35]]);
+          const cost = rand(2, 8) * 500;
+          const profit = cost * netPct / 100;
+          questionText = `The marked price of a laptop is ${m}% higher than its cost. It is sold at a ${d}% discount, earning a profit of $${profit}. Find the cost price.`;
+          answer = `${cost}`;
+          unitPrefix = "$";
+          explanation = `1. Let Cost = C. Marked Price = ${(100 + m) / 100}C.<br>2. Selling Price = ${(100 + netPct) / 100}C.<br>3. Profit = ${netPct}% of C = $${profit} ⇒ C = <strong>$${cost}</strong>.`;
+          break;
+        }
+      }
+      return { questionText, answer, explanation, unitPrefix, unitSuffix, requiresSign };
+    }
+
+    // 5. App State & Firestore Sync
+    let firebaseUser = null;
+    let userData = null;
+    let unsubscribeLeaderboard = null;
+    let activeSub = null;
+    let activeQuizSection = null;
+    let isQuizMode = false;
+    let quizQueue = [];
+    let quizIdx = 0;
+    let quizCorrect = 0;
+    let currentQ = null;
+    let practiceStreak = 0;
+    let answeredCurrent = false;
+
+    async function saveUserData() {
+      if (!firebaseUser || !userData) return;
+      await setDoc(doc(db, "users", firebaseUser.uid), userData, { merge: true });
+    }
+
+    function startLeaderboardListener() {
+      if (unsubscribeLeaderboard) unsubscribeLeaderboard();
+      const q = query(collection(db, "users"), orderBy("score", "desc"), limit(30));
+      unsubscribeLeaderboard = onSnapshot(q, (snap) => {
+        const list = $("leaderboard-list");
+        list.innerHTML = "";
+        let rank = 1;
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          const isMe = firebaseUser && docSnap.id === firebaseUser.uid;
+          const badge = rank === 1 ? "bg-amber-100 text-amber-700" : rank === 2 ? "bg-slate-200 text-slate-700" : rank === 3 ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-500";
+          list.innerHTML += `
+            <div class="flex items-center justify-between p-2.5 rounded-xl ${isMe ? "bg-indigo-50 border border-indigo-200" : "hover:bg-slate-50"}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${badge}">${rank}</span>
+                <p class="font-semibold truncate ${isMe ? "text-indigo-900" : "text-slate-700"}">${d.name || d.email}</p>
+              </div>
+              <span class="font-bold text-slate-700 shrink-0 ml-2">${d.score || 0} pts</span>
+            </div>`;
+          rank++;
+        });
+      });
+    }
+
+    function renderDashboard() {
+      $("student-name").innerText = userData.name;
+      $("student-email").innerText = userData.email;
+      $("student-score").innerText = `${userData.score} pts`;
+
+      const container = $("curriculum-container");
+      container.innerHTML = "";
+
+      CURRICULUM.forEach((sec) => {
+        const allPassed = sec.subsections.every((sub) => userData.passedSections.includes(sub.id));
+        const quizPasses = userData.passedQuizzes[sec.id] || 0;
+
+        let html = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4 mb-4">
+              <div>
+                <h3 class="font-bold text-lg text-slate-800">${sec.id} ${sec.title}</h3>
+                <p class="text-xs text-slate-400">${sec.subsections.filter(s => userData.passedSections.includes(s.id)).length} / ${sec.subsections.length} sub-sections passed</p>
+              </div>
+              ${allPassed
+                ? `<button type="button" data-quiz="${sec.id}" class="start-quiz-btn bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                     <i class="fa-solid fa-graduation-cap mr-1"></i> Take Quiz (${quizPasses} Passed)
+                   </button>`
+                : `<button type="button" disabled class="bg-slate-100 text-slate-400 text-xs font-bold px-4 py-2.5 rounded-xl cursor-not-allowed">
+                     <i class="fa-solid fa-lock mr-1"></i> Quiz Locked
+                   </button>`
+              }
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">`;
+
+        sec.subsections.forEach((sub) => {
+          const isPassed = userData.passedSections.includes(sub.id);
+          const st = userData.sectionStats[sub.id] || { attempts: 0, correct: 0 };
+          const acc = st.attempts ? Math.round((st.correct / st.attempts) * 100) : 0;
+          html += `
+            <div class="p-4 rounded-xl border ${isPassed ? "border-emerald-200 bg-emerald-50/30" : "border-slate-200 hover:border-indigo-200"} flex items-center justify-between gap-3 transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-indigo-600">${sub.id}</span>
+                  ${isPassed ? `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Passed (+5)</span>` : ""}
+                </div>
+                <h4 class="font-semibold text-sm text-slate-800 truncate mt-0.5">${sub.title}</h4>
+                <p class="text-xs text-slate-400 mt-1">Correct: ${st.correct}/${st.attempts} (${acc}%)</p>
+              </div>
+              <button type="button" data-sub="${sub.id}" class="start-sub-btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-3.5 py-2 rounded-lg shrink-0 transition">
+                ${isPassed ? "Review" : "Practice"}
+              </button>
+            </div>`;
+        });
+
+        html += `</div></div>`;
+        container.innerHTML += html;
+      });
+
+      document.querySelectorAll(".start-sub-btn").forEach((btn) => {
+        btn.onclick = () => startPractice(btn.dataset.sub);
+      });
+      document.querySelectorAll(".start-quiz-btn").forEach((btn) => {
+        btn.onclick = () => startQuiz(btn.dataset.quiz);
+      });
+    }
+
+    // 6. Practice & Quiz Flow
+    function startPractice(subId) {
+      activeSub = CURRICULUM.flatMap(s => s.subsections).find(s => s.id === subId);
+      isQuizMode = false;
+      practiceStreak = 0;
+      $("modal-badge").innerText = activeSub.id;
+      $("modal-title").innerText = activeSub.title;
+      $("practice-modal").classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function startQuiz(sectionId) {
+      activeQuizSection = CURRICULUM.find(s => s.id === sectionId);
+      isQuizMode = true;
+      quizIdx = 0;
+      quizCorrect = 0;
+      quizQueue = [];
+      for (let i = 0; i < 10; i++) {
+        const sub = activeQuizSection.subsections[i % activeQuizSection.subsections.length];
+        quizQueue.push(generateQuestion(sub.id));
+      }
+      quizQueue.sort(() => Math.random() - 0.5);
+      $("modal-badge").innerText = `${activeQuizSection.id} Quiz`;
+      $("modal-title").innerText = `${activeQuizSection.title} Quiz`;
+      $("practice-modal").classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      answeredCurrent = false;
+      $("explanation-box").classList.add("hidden");
+      $("answer-input").value = "";
+      $("submit-btn").disabled = false;
+
+      if (isQuizMode) {
+        currentQ = quizQueue[quizIdx];
+        $("stat-left").innerText = `Question ${quizIdx + 1} / 10`;
+        $("stat-right").innerText = `Correct: ${quizCorrect} / ${quizIdx}`;
+      } else {
+        currentQ = generateQuestion(activeSub.id);
+        const st = userData.sectionStats[activeSub.id] || { attempts: 0, correct: 0 };
+        const acc = st.attempts ? Math.round((st.correct / st.attempts) * 100) : 0;
+        $("stat-left").innerText = `Current Streak: ${practiceStreak} / 3`;
+        $("stat-right").innerText = `Accuracy: ${acc}% (${st.correct}/${st.attempts})`;
+      }
+
+      $("question-text").innerHTML = currentQ.questionText;
+      $("sign-reminder").classList.toggle("hidden", !currentQ.requiresSign);
+
+      if (currentQ.unitPrefix) {
+        $("unit-prefix").innerText = currentQ.unitPrefix;
+        $("unit-prefix").classList.remove("hidden");
+      } else {
+        $("unit-prefix").classList.add("hidden");
+      }
+
+      if (currentQ.unitSuffix) {
+        $("unit-suffix").innerText = currentQ.unitSuffix;
+        $("unit-suffix").classList.remove("hidden");
+      } else {
+        $("unit-suffix").classList.add("hidden");
+      }
+    }
+
+    async function handleSubmit() {
+      if (answeredCurrent) return;
+      const val = $("answer-input").value.trim();
+      if (!val) return;
+      answeredCurrent = true;
+      $("submit-btn").disabled = true;
+
+      const isCorrect = val.toLowerCase() === currentQ.answer.toLowerCase();
+      const expBox = $("explanation-box");
+      expBox.classList.remove("hidden");
+
+      if (isCorrect) {
+        expBox.className = "p-5 rounded-xl border border-emerald-200 bg-emerald-50";
+        $("explanation-icon").innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i>`;
+        $("explanation-title").className = "font-bold text-emerald-800";
+        $("explanation-title").innerText = "Correct! Well done!";
+      } else {
+        expBox.className = "p-5 rounded-xl border border-rose-200 bg-rose-50";
+        $("explanation-icon").innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-600"></i>`;
+        $("explanation-title").className = "font-bold text-rose-800";
+        const forgotPlus = currentQ.requiresSign && currentQ.answer.startsWith("+") && val === currentQ.answer.slice(1);
+        $("explanation-title").innerText = forgotPlus
+          ? `Forgot the "+" sign! (Correct Answer: ${currentQ.answer})`
+          : `Incorrect (Correct Answer: ${currentQ.answer})`;
+      }
+
+      $("explanation-text").innerHTML = currentQ.explanation;
+
+      if (isQuizMode) {
+        if (isCorrect) quizCorrect++;
+        $("next-btn").innerHTML = quizIdx === 9
+          ? `Finish Quiz <i class="fa-solid fa-flag-checkered ml-1"></i>`
+          : `Next Question <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>`;
+      } else {
+        if (!userData.sectionStats[activeSub.id]) {
+          userData.sectionStats[activeSub.id] = { attempts: 0, correct: 0 };
+        }
+        userData.sectionStats[activeSub.id].attempts++;
+        if (isCorrect) {
+          userData.sectionStats[activeSub.id].correct++;
+          practiceStreak++;
+        } else {
+          practiceStreak = 0;
+        }
+
+        if (practiceStreak >= 3 && !userData.passedSections.includes(activeSub.id)) {
+          userData.passedSections.push(activeSub.id);
+          userData.score += 5;
+          $("explanation-text").innerHTML += `<p class="mt-2 font-bold text-emerald-700">🎉 Section ${activeSub.id} Passed! You earned +5 points!</p>`;
+        }
+        await saveUserData();
+        renderDashboard();
+        $("next-btn").innerHTML = `Next Question <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>`;
+      }
+    }
+
+    async function handleNext() {
+      if (isQuizMode) {
+        quizIdx++;
+        if (quizIdx < 10) {
+          loadQuestion();
+        } else {
+          if (quizCorrect === 10) {
+            const qId = activeQuizSection.id;
+            userData.passedQuizzes[qId] = (userData.passedQuizzes[qId] || 0) + 1;
+            userData.score += 20;
+            await saveUserData();
+            alert(`PERFECT 10/10! You passed the ${activeQuizSection.title} Quiz and earned +20 points!`);
+          } else {
+            alert(`Quiz completed. You scored ${quizCorrect}/10. Score 10/10 to pass and earn +20 points!`);
+          }
+          closeModal();
+        }
+      } else {
+        loadQuestion();
+      }
+    }
+
+    function closeModal() {
+      $("practice-modal").classList.add("hidden");
+      renderDashboard();
+    }
+
+    // 7. Teacher Console
+    function renderWhitelist() {
+      const container = $("whitelist-container");
+      container.innerHTML = "";
+      authorizedEmails.forEach((email) => {
+        container.innerHTML += `
+          <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200">
+            <span class="text-xs font-semibold text-slate-700">${email}</span>
+            <button type="button" data-email="${email}" class="remove-email-btn text-rose-500 hover:text-rose-700 text-xs p-1">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>`;
+      });
+
+      document.querySelectorAll(".remove-email-btn").forEach((btn) => {
+        btn.onclick = async () => {
+          authorizedEmails = authorizedEmails.filter((e) => e !== btn.dataset.email);
+          await setDoc(doc(db, "settings", "whitelist"), { emails: authorizedEmails });
+          renderWhitelist();
+        };
+      });
+    }
+
+    $("add-email-btn").onclick = async () => {
+      const email = $("new-student-email").value.trim().toLowerCase();
+      if (!email) return;
+      if (!authorizedEmails.includes(email)) {
+        authorizedEmails.push(email);
+        await setDoc(doc(db, "settings", "whitelist"), { emails: authorizedEmails });
+        $("new-student-email").value = "";
+        renderWhitelist();
+      }
+    };
+
+    $("export-csv-btn").onclick = async () => {
+      try {
+        const snap = await getDocs(collection(db, "users"));
+        let csv = "Student Name,Email,Total Score,Passed Subsections,Passed Quizzes\n";
+        snap.forEach((docSnap) => {
+          const u = docSnap.data();
+          const passedStr = (u.passedSections || []).join("; ");
+          const quizStr = Object.entries(u.passedQuizzes || {}).map(([q, c]) => `${q}(${c})`).join("; ");
+          csv += `"${u.name || ""}","${u.email || ""}",${u.score || 0},"${passedStr}","${quizStr}"\n`;
+        });
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `percentages_report_${new Date().toISOString().split("T")[0]}.csv`;
+        link.click();
+      } catch (err) {
+        alert("Export failed: " + err.message);
+      }
+    };
+
+    // 8. Event Listeners & Resilient Login
+    $("keypad").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || answeredCurrent) return;
+      const key = btn.dataset.key;
+      const input = $("answer-input");
+      if (key === "backspace") input.value = input.value.slice(0, -1);
+      else if (key === "clear") input.value = "";
+      else input.value += key;
+    });
+
+    $("submit-btn").addEventListener("click", handleSubmit);
+    $("next-btn").addEventListener("click", handleNext);
+    $("close-modal-btn").addEventListener("click", closeModal);
+    $("teacher-console-btn").addEventListener("click", () => {
+      $("teacher-modal").classList.remove("hidden");
+      renderWhitelist();
+    });
+    $("close-teacher-btn").addEventListener("click", () => $("teacher-modal").classList.add("hidden"));
+    $("logout-btn").addEventListener("click", () => signOut(auth));
+
+    $("google-login-btn").addEventListener("click", async () => {
+      $("login-error").classList.add("hidden");
+      $("google-login-btn").disabled = true;
+      $("google-login-text").innerText = "Signing in...";
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        $("google-login-btn").disabled = false;
+        $("google-login-text").innerText = "Sign in with Google";
+        if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
+          $("redirect-login-btn").classList.remove("hidden");
+          showLoginError("Your browser blocked the sign-in popup. Click the link above to sign in via redirect.");
+        } else {
+          showLoginError(`Sign-in error (${err.code || "unknown"}): ${err.message}`);
+        }
+      }
+    });
+
+    $("redirect-login-btn").addEventListener("click", async () => {
+      $("login-error").classList.add("hidden");
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (err) {
+        showLoginError(`Redirect error: ${err.message}`);
+      }
+    });
+
+    getRedirectResult(auth).catch((err) => {
+      showLoginError(`Sign-in failed (${err.code || "unknown"}): ${err.message}`);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      $("google-login-btn").disabled = false;
+      $("google-login-text").innerText = "Sign in with Google";
+
+      if (!user) {
+        firebaseUser = null;
+        $("app-screen").classList.add("hidden");
+        $("login-screen").classList.remove("hidden");
+        return;
+      }
+
+      await loadWhitelist();
+
+      if (!isAuthorizedEmail(user.email)) {
+        await signOut(auth);
+        showLoginError(`Access denied for ${user.email}. Please use an authorized Google account.`);
+        return;
+      }
+
+      firebaseUser = user;
+      const ref = doc(db, "users", user.uid);
+      const snap = await getDoc(ref);
+
+      if (snap.exists()) {
+        userData = snap.data();
+      } else {
+        userData = {
+          email: user.email,
+          name: user.displayName || user.email.split("@")[0],
+          score: 0,
+          passedSections: [],
+          sectionStats: {},
+          passedQuizzes: {}
+        };
+        await saveUserData();
+      }
+
+      $("teacher-console-btn").classList.toggle("hidden", !isTeacher(user.email));
+      $("login-screen").classList.add("hidden");
+      $("app-screen").classList.remove("hidden");
+      renderDashboard();
+      startLeaderboardListener();
+    });
+  </script>
+</body>
+</html>
