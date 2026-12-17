@@ -167,4 +167,1174 @@
             <button type="button" data-key="-" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">-</button>
 
             <button type="button" data-key="0" class="key-btn bg-white hover:bg-slate-50 font-bold py-3 rounded-lg shadow-sm border border-slate-200 col-span-2">0</button>
-            <button type="button" data-key="%" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-a
+            <button type="button" data-key="%" class="key-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-3 rounded-lg border border-amber-200">%</button>
+            <button type="button" data-key="clear" class="key-btn bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-3 rounded-lg border border-rose-200">C</button>
+          </div>
+        </div>
+
+        <div id="explanation-box" class="hidden p-5 rounded-xl border">
+          <div class="flex items-center gap-2 mb-2">
+            <span id="explanation-icon" class="text-xl"></span>
+            <h4 id="explanation-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="explanation-text" class="text-sm text-slate-700 leading-relaxed space-y-1 mb-4"></div>
+          <button id="next-btn" type="button" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEACHER CONSOLE MODAL -->
+  <div id="teacher-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 space-y-6">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-chalkboard-user mr-2"></i>Teacher Console</h3>
+        <button id="close-teacher-btn" type="button" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button id="export-csv-btn" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+          <i class="fa-solid fa-file-csv mr-1.5"></i>Export Student Progress (CSV)
+        </button>
+        <span id="teacher-status-msg" class="text-xs font-semibold text-emerald-600 hidden"></span>
+      </div>
+
+      <!-- Add / Edit Student Roster -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+        <h4 class="font-bold text-sm text-slate-700">Add / Update Student (Email, Class &amp; Display Name)</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input type="email" id="roster-email" placeholder="student@gmail.com" class="sm:col-span-5 border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500" />
+          <input type="text" id="roster-class" placeholder="Class (e.g. 1A)" class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500" />
+          <input type="text" id="roster-name" placeholder="Display Name" class="sm:col-span-3 border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-indigo-500" />
+          <button id="save-roster-btn" type="button" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+            Save
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400">Tip: Click the Edit button next to any student below to update their Class or Display Name anytime.</p>
+      </div>
+
+      <!-- Student Roster List -->
+      <div class="space-y-2">
+        <h4 class="font-bold text-sm text-slate-700">Student Roster &amp; Registered Accounts</h4>
+        <div id="roster-list" class="border border-slate-200 rounded-xl max-h-[300px] overflow-y-auto divide-y divide-slate-100 bg-white"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+      getRedirectResult, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, getDocs, collection,
+      query, orderBy, limit, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const \$ = (id) => document.getElementById(id);
+
+    // Local date string (YYYY-MM-DD) so daily resets happen at midnight local time (HKT)
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function showToast(msg) {
+      $("daily-toast-text").innerText = msg;
+      $("daily-toast").classList.remove("hidden");
+      setTimeout(() => $("daily-toast").classList.add("hidden"), 4500);
+    }
+
+    function showLoginError(msg) {
+      const el = $("login-error");
+      el.innerText = msg;
+      el.classList.remove("hidden");
+    }
+
+    // 1. Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyBs0Iwu9yqYawN3s49yruS0uTciWL_N2lY",
+      authDomain: "grade-7-cyh.firebaseapp.com",
+      projectId: "grade-7-cyh",
+      storageBucket: "grade-7-cyh.firebasestorage.app",
+      messagingSenderId: "758297033447",
+      appId: "1:758297033447:web:fdb2099763be7307830042",
+      measurementId: "G-VP23R61EDW"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    // 2. Rules Constants & Teacher Settings
+    const PASS_STREAK_TARGET = 10;     // 10 correct answers in a row
+    const SUBSECTION_PASS_PTS = 10;    // +10 pts (one-time)
+    const QUIZ_PASS_PTS = 20;          // +20 pts per full-mark quiz
+    const QUIZ_DAILY_SCORED_LIMIT = 2; // Max 2 scored passes per quiz per day
+    const DAILY_LOGIN_PTS = 1;         // +1 pt daily login bonus
+
+    const TEACHER_EMAILS = [
+      "yhchan01@puikiu.edu.hk"
+    ];
+    const ALLOWED_DOMAINS = ["puikiu.edu.hk"]; // Set to [] to restrict strictly to emails added in Teacher Console
+
+    let studentRoster = {};
+    let allUsersCache = [];
+
+    async function loadRoster() {
+      try {
+        const snap = await getDoc(doc(db, "settings", "whitelist"));
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.roster && typeof data.roster === "object") {
+            studentRoster = data.roster;
+          } else if (Array.isArray(data.emails)) {
+            studentRoster = {};
+            data.emails.forEach((em) => {
+              const lower = em.toLowerCase();
+              studentRoster[lower] = { email: lower, className: "", displayName: "" };
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("Roster load fallback:", err.message);
+      }
+    }
+
+    async function saveRoster() {
+      await setDoc(doc(db, "settings", "whitelist"), {
+        roster: studentRoster,
+        emails: Object.keys(studentRoster)
+      }, { merge: true });
+    }
+
+    function isTeacher(email) {
+      return TEACHER_EMAILS.map(e => e.toLowerCase()).includes((email || "").toLowerCase());
+    }
+
+    function isAuthorizedEmail(email) {
+      const lower = (email || "").toLowerCase();
+      if (isTeacher(lower)) return true;
+      if (studentRoster[lower]) return true;
+      const domain = lower.split("@")[1];
+      return ALLOWED_DOMAINS.map(d => d.toLowerCase()).includes(domain);
+    }
+
+    // 3. Curriculum
+    const CURRICULUM = [
+      {
+        id: "7.1", title: "Review on Percentages",
+        subsections: [
+          { id: "7.1a", title: "Finding Percentages" },
+          { id: "7.1b", title: "Finding Whole / Part / Remaining Part" },
+          { id: "7.1c", title: "Different Reference for Whole" },
+          { id: "7.1d", title: "Venn Diagram Problems" },
+          { id: "7.1e", title: "Complicated Percentage Problems (Equations)" },
+          { id: "7.1f", title: "Comparing Two Quantities by Percentage" }
+        ]
+      },
+      {
+        id: "7.2", title: "Percentage Change",
+        subsections: [
+          { id: "7.2a", title: "Percentage Increase, Decrease & Change" },
+          { id: "7.2b", title: "Finding Change / Original / New Value" },
+          { id: "7.2c", title: "Successive & Overall Percentage Change" },
+          { id: "7.2d", title: "Component Change" },
+          { id: "7.2e", title: "Complicated Percentage Change (Equations)" }
+        ]
+      },
+      {
+        id: "7.3", title: "Profit and Loss",
+        subsections: [
+          { id: "7.3a", title: "Percentage Profit / Loss" },
+          { id: "7.3b", title: "Finding Selling Price / Cost Price" },
+          { id: "7.3c", title: "Overall Percentage Profit / Loss" },
+          { id: "7.3d", title: "Multiple Transactions" },
+          { id: "7.3e", title: "Complicated Profit & Loss (Equations)" }
+        ]
+      },
+      {
+        id: "7.4", title: "Discount",
+        subsections: [
+          { id: "7.4a", title: "Finding Discount Percentage" },
+          { id: "7.4b", title: "Finding Marked Price / Selling Price / Discount" },
+          { id: "7.4c", title: "Marked Price - Selling Price - Cost Cycle" },
+          { id: "7.4d", title: "Maximum Discount % ('Buy x Get y Free')" },
+          { id: "7.4e", title: "Complicated Discount Problems (Equations)" }
+        ]
+      }
+    ];
+
+    // 4. Multi-Scenario Dynamic Integer-Only Question Generators (63 Scenarios)
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[rand(0, arr.length - 1)];
+    const names = ["Alex", "Chloe", "Grace", "Ryan", "Maya", "Leo", "Sophia", "Ethan", "Emma", "Lucas"];
+
+    function generateQuestion(subId) {
+      let questionText = "", answer = "", explanation = "", unitPrefix = "", unitSuffix = "", requiresSign = false;
+      const s = rand(0, 2);
+      const person = pick(names);
+
+      switch (subId) {
+        case "7.1a": {
+          if (s === 0) {
+            const total = rand(2, 8) * 100, unsoldPct = rand(2, 15) * 5;
+            const sold = total * (100 - unsoldPct) / 100;
+            const event = pick(["mini concert", "school drama show", "charity movie screening"]);
+            questionText = `For a ${event}, ${sold} out of ${total} tickets are sold. Find the percentage of tickets that are unsold.`;
+            answer = `${unsoldPct}%`;
+            explanation = `1. Unsold tickets = ${total} - ${sold} = ${total - sold}.<br>2. Unsold percentage = (${total - sold} ÷ ${total}) × 100% = <strong>${unsoldPct}%</strong>.`;
+          } else if (s === 1) {
+            const total = pick([50, 100, 200, 250]);
+            const pRed = rand(3, 8) * 5, pGreen = rand(3, 7) * 5, pBlue = 100 - pRed - pGreen;
+            const r = total * pRed / 100, g = total * pGreen / 100, b = total * pBlue / 100;
+            questionText = `A box contains ${r} red marbles, ${g} green marbles, and ${b} blue marbles. What percentage of the marbles are red or blue?`;
+            answer = `${pRed + pBlue}%`;
+            explanation = `1. Total marbles = ${r} + ${g} + ${b} = ${total}.<br>2. Red or blue marbles = ${r} + ${b} = ${r + b}.<br>3. Percentage = (${r + b} ÷ ${total}) × 100% = <strong>${pRed + pBlue}%</strong>.`;
+          } else {
+            const total = rand(2, 6) * 50, pct = rand(3, 14) * 5;
+            const absent = total * pct / 100, present = total - absent;
+            questionText = `There are ${total} students in a grade. On a rainy day, ${present} students attended school. Find the percentage of students who were absent.`;
+            answer = `${pct}%`;
+            explanation = `1. Absent students = ${total} - ${present} = ${absent}.<br>2. Percentage absent = (${absent} ÷ ${total}) × 100% = <strong>${pct}%</strong>.`;
+          }
+          break;
+        }
+        case "7.1b": {
+          if (s === 0) {
+            const total = rand(4, 16) * 50, finishPct = rand(10, 18) * 5;
+            const unfinished = total * (100 - finishPct) / 100;
+            questionText = `There are ${total} participants in a charity marathon. ${finishPct}% of them finished the race. Find the number of participants who did NOT finish.`;
+            answer = `${unfinished}`; unitSuffix = "people";
+            explanation = `1. Percentage not finished = 100% - ${finishPct}% = ${100 - finishPct}%.<br>2. Number = ${total} × ${100 - finishPct}% = <strong>${unfinished}</strong>.`;
+          } else if (s === 1) {
+            const budget = rand(4, 20) * 100, spentPct = rand(4, 15) * 5;
+            const left = budget * (100 - spentPct) / 100;
+            questionText = `${person} has a monthly allowance of $${budget} and spends ${spentPct}% of it on books and meals. How much money does ${person} have left?`;
+            answer = `${left}`; unitPrefix = "$";
+            explanation = `1. Percentage left = 100% - ${spentPct}% = ${100 - spentPct}%.<br>2. Remaining money = $${budget} × ${100 - spentPct}% = <strong>$${left}</strong>.`;
+          } else {
+            const len = rand(3, 12) * 50, cutPct = rand(3, 14) * 5;
+            const rem = len * (100 - cutPct) / 100;
+            questionText = `A ribbon is ${len} cm long. ${person} cuts off ${cutPct}% of the ribbon to wrap a gift. Find the remaining length of the ribbon.`;
+            answer = `${rem}`; unitSuffix = "cm";
+            explanation = `1. Remaining percentage = 100% - ${cutPct}% = ${100 - cutPct}%.<br>2. Remaining length = ${len} × ${100 - cutPct}% = <strong>${rem} cm</strong>.`;
+          }
+          break;
+        }
+        case "7.1c": {
+          const total = rand(5, 12) * 100, gPct = pick([40, 50, 60]);
+          const g = total * gPct / 100, subPct = pick([70, 80, 90]);
+          const partG = g * (100 - subPct) / 100;
+          const partBPct = rand(4, 14), partB = total * partBPct / 100;
+          const totalPart = partG + partB, ansPct = Math.round((totalPart / total) * 100);
+          if (s === 0) {
+            questionText = `In a school of ${total} students, ${gPct}% are girls. ${subPct}% of the girls are right-handed. If there are ${partB} left-handed boys, find the percentage of all students who are left-handed.`;
+            explanation = `1. Girls = ${g}; left-handed girls = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total left-handed = ${partG} + ${partB} = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
+          } else if (s === 1) {
+            questionText = `In a company of ${total} employees, ${gPct}% are female. ${subPct}% of the female staff do not wear glasses. If ${partB} male employees wear glasses, find the percentage of all employees who wear glasses.`;
+            explanation = `1. Female staff = ${g}; those wearing glasses = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total wearing glasses = ${partG} + ${partB} = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
+          } else {
+            questionText = `An orchard has ${total} trees, of which ${gPct}% are apple trees. ${subPct}% of the apple trees are healthy while the rest need trimming. If ${partB} non-apple trees also need trimming, what percentage of all trees need trimming?`;
+            explanation = `1. Apple trees = ${g}; needing trimming = ${g} × ${100 - subPct}% = ${partG}.<br>2. Total needing trimming = ${partG} + ${partB} = ${totalPart}.<br>3. Percentage = (${totalPart} ÷ ${total}) × 100% = <strong>${ansPct}%</strong>.`;
+          }
+          answer = `${ansPct}%`;
+          break;
+        }
+        case "7.1d": {
+          const total = pick([50, 100, 150, 200]);
+          const p1 = pick([40, 50, 60]), p2 = pick([40, 50]), pb = pick([10, 20, 30]);
+          const n1 = total * p1 / 100, n2 = total * p2 / 100, nb = total * pb / 100;
+          const neitherPct = 100 - (p1 + p2 - pb), neither = total * neitherPct / 100;
+          const pairs = [
+            ["students in a club", "play golf", "play the piano", "play neither golf nor piano"],
+            ["pupils in a camp", "like swimming", "like cycling", "like neither swimming nor cycling"],
+            ["members in a society", "speak French", "speak Japanese", "speak neither French nor Japanese"]
+          ];
+          const [group, a1, a2, neitherText] = pairs[s];
+          questionText = `Of ${total} ${group}, ${n1} ${a1}, ${n2} ${a2}, and ${nb} do both. Find the percentage of ${group} who ${neitherText}.`;
+          answer = `${neitherPct}%`;
+          explanation = `1. Either or both = ${n1} + ${n2} - ${nb} = ${n1 + n2 - nb}.<br>2. Neither = ${total} - ${n1 + n2 - nb} = ${neither}.<br>3. Percentage = (${neither} ÷ ${total}) × 100% = <strong>${neitherPct}%</strong>.`;
+          break;
+        }
+        case "7.1e": {
+          if (s === 0) {
+            const pA = pick([55, 60, 65, 70]), pB = 100 - pA, total = rand(2, 9) * 100;
+            const diff = total * (pA - pB) / 100, votesB = total * pB / 100;
+            questionText = `Two candidates A and B run in an election with no invalid votes. Candidate A gets ${pA}% of the votes and receives ${diff} more votes than Candidate B. How many votes did Candidate B get?`;
+            answer = `${votesB}`; unitSuffix = "votes";
+            explanation = `1. Candidate B = 100% - ${pA}% = ${pB}%. Difference = ${pA - pB}% = ${diff} votes.<br>2. Total votes = ${diff} ÷ ${pA - pB}% = ${total}.<br>3. Candidate B's votes = ${total} × ${pB}% = <strong>${votesB}</strong>.`;
+          } else if (s === 1) {
+            const p1 = pick([20, 25, 30]), p2 = pick([30, 35, 40]), remPct = 100 - p1 - p2;
+            const total = rand(2, 8) * 100, rem = total * remPct / 100;
+            questionText = `${person} reads ${p1}% of a novel on Monday and ${p2}% on Tuesday. If ${rem} pages are still unread, find the total number of pages in the novel.`;
+            answer = `${total}`; unitSuffix = "pages";
+            explanation = `1. Unread percentage = 100% - ${p1}% - ${p2}% = ${remPct}%.<br>2. Total pages = ${rem} ÷ ${remPct}% = <strong>${total}</strong>.`;
+          } else {
+            const pA = pick([60, 65, 70, 75]), pB = 100 - pA, total = rand(2, 10) * 100;
+            const diff = total * (pA - pB) / 100;
+            questionText = `Water is poured into two tanks A and B. Tank A holds ${pA}% of the total water, which is ${diff} mL more than Tank B. Find the total volume of water in both tanks.`;
+            answer = `${total}`; unitSuffix = "mL";
+            explanation = `1. Tank B holds ${pB}%. Difference = ${pA}% - ${pB}% = ${pA - pB}% = ${diff} mL.<br>2. Total water = ${diff} ÷ ${pA - pB}% = <strong>${total} mL</strong>.`;
+          }
+          break;
+        }
+        case "7.1f": {
+          if (s === 0) {
+            const b = rand(2, 10) * 20, pct = rand(2, 8) * 5, a = b * (100 - pct) / 100;
+            questionText = `A farm has ${a} apple trees and ${b} orange trees. By what percentage is the number of apple trees less than the number of orange trees?`;
+            answer = `${pct}%`;
+            explanation = `1. Difference = ${b} - ${a} = ${b - a}.<br>2. Reference ("than orange trees") = ${b}.<br>3. Percentage = (${b - a} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
+          } else if (s === 1) {
+            const b = rand(2, 8) * 25, pct = rand(2, 8) * 5, a = b * (100 + pct) / 100;
+            questionText = `Building A is ${a} m tall and Building B is ${b} m tall. By what percentage is Building A taller than Building B?`;
+            answer = `${pct}%`;
+            explanation = `1. Difference = ${a} - ${b} = ${a - b} m.<br>2. Reference ("than Building B") = ${b} m.<br>3. Percentage = (${a - b} ÷ ${b}) × 100% = <strong>${pct}%</strong>.`;
+          } else {
+            const b = rand(4, 15) * 20, pct = rand(2, 7) * 5, a = b * (100 - pct) / 100;
+            questionText = `A backpack costs $${a} in Shop A and $${b} in Shop B. By what percentage is the backpack cheaper in Shop A than in Shop B?`;
+            answer = `${pct}%`;
+            explanation = `1. Difference = $${b} - $${a} = $${b - a}.<br>2. Reference ("than Shop B") = $${b}.<br>3. Percentage = ($${b - a} ÷ $${b}) × 100% = <strong>${pct}%</strong>.`;
+          }
+          break;
+        }
+        case "7.2a": {
+          requiresSign = true;
+          const orig = rand(2, 10) * 20, isInc = Math.random() < 0.5, pct = rand(1, 9) * 5;
+          const change = orig * pct / 100, newVal = isInc ? orig + change : orig - change;
+          answer = `${isInc ? "+" : "-"}${pct}%`;
+          if (s === 0) {
+            questionText = `${person}'s weight changes from ${orig} kg to ${newVal} kg over a year. Find the percentage change in weight.`;
+          } else if (s === 1) {
+            questionText = `The height of a potted plant changes from ${orig} cm to ${newVal} cm. Find the percentage change in its height.`;
+          } else {
+            questionText = `The monthly fee of a sports club changes from $${orig} to $${newVal}. Find the percentage change in the fee.`;
+          }
+          explanation = `1. Change = ${newVal} - ${orig} = ${isInc ? "+" : "-"}${change}.<br>2. Percentage change = (${isInc ? "+" : "-"}${change} ÷ ${orig}) × 100% = <strong>${answer}</strong>.`;
+          break;
+        }
+        case "7.2b": {
+          if (s === 0) {
+            requiresSign = true;
+            const orig = rand(4, 15) * 100, isInc = Math.random() < 0.5, pct = rand(1, 4) * 10;
+            const change = orig * pct / 100, newVal = isInc ? orig + change : orig - change;
+            questionText = `After ${isInc ? "an increase" : "a decrease"} of ${pct}%, the price of a handbag becomes $${newVal}. Find the change in price.`;
+            answer = `${isInc ? "+" : "-"}${change}`; unitPrefix = "$";
+            explanation = `1. Original price = $${newVal} ÷ (1 ${isInc ? "+" : "-"} ${pct}%) = $${orig}.<br>2. Change = $${newVal} - $${orig} = <strong>${isInc ? "+" : "-"}$${change}</strong>.`;
+          } else if (s === 1) {
+            requiresSign = true;
+            const orig = rand(3, 12) * 20, isInc = Math.random() < 0.5, pct = rand(1, 6) * 5;
+            const change = orig * pct / 100;
+            questionText = `A metal rod is originally ${orig} cm long. After heating/cooling, its length changes by ${isInc ? "+" : "-"}${pct}%. Find the change in its length.`;
+            answer = `${isInc ? "+" : "-"}${change}`; unitSuffix = "cm";
+            explanation = `Change = ${orig} × (${isInc ? "+" : "-"}${pct}%) = <strong>${isInc ? "+" : "-"}${change} cm</strong>.`;
+          } else {
+            const orig = rand(5, 20) * 100, isInc = Math.random() < 0.5, pct = rand(1, 4) * 10;
+            const newVal = isInc ? orig * (100 + pct) / 100 : orig * (100 - pct) / 100;
+            questionText = `After ${isInc ? "a rise" : "a drop"} of ${pct}%, ${person}'s electricity bill is $${newVal}. Find the original electricity bill.`;
+            answer = `${orig}`; unitPrefix = "$";
+            explanation = `Original bill = $${newVal} ÷ (1 ${isInc ? "+" : "-"} ${pct}%) = <strong>$${orig}</strong>.`;
+          }
+          break;
+        }
+        case "7.2c": {
+          requiresSign = true;
+          const p1 = pick([10, 20, 30, 40, 50]), p2 = pick([10, 20, 30, 40]);
+          const overall = ((100 + p1) * (100 - p2)) / 100 - 100;
+          if (overall === 0) return generateQuestion("7.2c");
+          answer = `${overall > 0 ? "+" : ""}${overall}%`;
+          if (s === 0) {
+            questionText = `The price of a collectible card increases by ${p1}% in the first year, and then decreases by ${p2}% in the second year. Find the overall percentage change.`;
+          } else if (s === 1) {
+            questionText = `The length of a rectangle increases by ${p1}% while its width decreases by ${p2}%. Find the percentage change in its area.`;
+          } else {
+            questionText = `The number of visitors to a museum increases by ${p1}% in July, and then drops by ${p2}% in August. Find the overall percentage change from June to August.`;
+          }
+          explanation = `1. Let original value = 100.<br>2. New value = 100 × (1 + ${p1}%) × (1 - ${p2}%) = ${100 + overall}.<br>3. Overall percentage change = <strong>${answer}</strong>.`;
+          break;
+        }
+        case "7.2d": {
+          requiresSign = true;
+          const total = rand(2, 5) * 1000, pA = pick([40, 60]), pB = 100 - pA;
+          const incA = pick([10, 20, 30, 40]), decB = pick([10, 20, 30]);
+          const overall = (pA * incA - pB * decB) / 100;
+          if (overall === 0) return generateQuestion("7.2d");
+          const nA = total * pA / 100, nB = total * pB / 100;
+          const dA = nA * incA / 100, dB = nB * decB / 100;
+          answer = `${overall > 0 ? "+" : ""}${overall}%`;
+          const contexts = [
+            [`A library has ${total} books, of which ${pA}% are Chinese and the rest are English`, "Chinese books", "English books", "total books"],
+            [`A company has ${total} staff, of which ${pA}% are men and the rest are women`, "male staff", "female staff", "total staff"],
+            [`A bakery sells ${total} cakes, of which ${pA}% are chocolate and the rest are vanilla`, "chocolate cakes", "vanilla cakes", "total cakes"]
+          ];
+          const [intro, itemA, itemB, totName] = contexts[s];
+          questionText = `${intro}. If ${itemA} increase by ${incA}% and ${itemB} decrease by ${decB}%, find the overall percentage change in ${totName}.`;
+          explanation = `1. ${itemA}: ${nA} (+${dA}); ${itemB}: ${nB} (-${dB}).<br>2. Net change = +${dA} - ${dB} = ${dA - dB > 0 ? "+" : ""}${dA - dB}.<br>3. Overall % change = (${dA - dB} ÷ ${total}) × 100% = <strong>${answer}</strong>.`;
+          break;
+        }
+        case "7.2e": {
+          if (s === 0 || s === 1) {
+            const xPct = pick([20, 40, 50, 60, 70, 80]);
+            const ov = Math.round(0.3 * xPct - 10);
+            answer = `${xPct}%`;
+            if (s === 0) {
+              questionText = `In a stamp collection, local stamps increase by 20% and foreign stamps decrease by 10%. If the total number of stamps changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of local stamps.`;
+            } else {
+              questionText = `In a choir, the number of boys increases by 20% while the number of girls decreases by 10%. If the total members change by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of boys.`;
+            }
+            explanation = `1. Let original fraction be x.<br>2. 1.2x + 0.9(1 - x) = ${(100 + ov) / 100}.<br>3. 0.3x = ${(ov + 10) / 100} ⇒ x = <strong>${xPct}%</strong>.`;
+          } else {
+            const xPct = pick([20, 60, 80]);
+            const ov = Math.round(0.5 * xPct - 20);
+            answer = `${xPct}%`;
+            questionText = `In a fruit shop, the stock of apples increases by 30% and the stock of oranges decreases by 20%. If the total fruit stock changes by ${ov > 0 ? "+" : ""}${ov}%, find the original percentage of apples.`;
+            explanation = `1. Let original fraction of apples be x.<br>2. 1.3x + 0.8(1 - x) = ${(100 + ov) / 100}.<br>3. 0.5x = ${(ov + 20) / 100} ⇒ x = <strong>${xPct}%</strong>.`;
+          }
+          break;
+        }
+        case "7.3a": {
+          const cost = rand(4, 20) * 50, pct = rand(2, 10) * 5, isProfit = Math.random() < 0.5;
+          const diff = cost * pct / 100, sp = isProfit ? cost + diff : cost - diff;
+          answer = `${pct}%`;
+          if (s === 0) {
+            questionText = `A wooden chair has a cost price of $${cost} and is sold at a ${isProfit ? "profit" : "loss"} of $${diff}. Find the ${isProfit ? "profit" : "loss"} percentage.`;
+            explanation = `${isProfit ? "Profit" : "Loss"} % = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
+          } else if (s === 1) {
+            questionText = `A pair of headphones is bought for $${cost} and sold for $${sp}. Find the ${isProfit ? "profit" : "loss"} percentage.`;
+            explanation = `1. ${isProfit ? "Profit" : "Loss"} = $${diff}.<br>2. Percentage = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
+          } else {
+            questionText = `${person} bought a bicycle for $${cost} and later sold it for $${sp}. Find the percentage ${isProfit ? "profit" : "loss"}.`;
+            explanation = `1. ${isProfit ? "Profit" : "Loss"} = $${diff}.<br>2. Percentage = ($${diff} ÷ $${cost}) × 100% = <strong>${pct}%</strong>.`;
+          }
+          break;
+        }
+        case "7.3b": {
+          const cost = rand(5, 20) * 100, pct = rand(2, 8) * 5, isProfit = Math.random() < 0.5;
+          const sp = isProfit ? cost * (100 + pct) / 100 : cost * (100 - pct) / 100;
+          unitPrefix = "$";
+          if (s === 0) {
+            questionText = `${person} bought an antique vase for $${cost} and sold it at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find the selling price.`;
+            answer = `${sp}`;
+            explanation = `Selling Price = $${cost} × (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${sp}</strong>.`;
+          } else if (s === 1) {
+            questionText = `A game console is sold for $${sp} at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find its cost price.`;
+            answer = `${cost}`;
+            explanation = `Cost Price = $${sp} ÷ (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${cost}</strong>.`;
+          } else {
+            questionText = `A shop buys a smartwatch for $${cost} and sells it at a ${isProfit ? "profit" : "loss"} of ${pct}%. Find the selling price.`;
+            answer = `${sp}`;
+            explanation = `Selling Price = $${cost} × (1 ${isProfit ? "+" : "-"} ${pct}%) = <strong>$${sp}</strong>.`;
+          }
+          break;
+        }
+        case "7.3c": {
+          if (s === 0 || s === 1) {
+            const k = pick([1, 2, 3, 4]), p = k * 10;
+            const sp = ((100 + p) * (100 - p)) / 10 * rand(1, 2);
+            const costA = sp * 100 / (100 + p), costB = sp * 100 / (100 - p);
+            const lossPct = k * k;
+            const item = s === 0 ? "phones" : "jackets";
+            questionText = `Two ${item} are sold for $${sp} each. One is sold at a profit of ${p}% and the other at a loss of ${p}%. Find the overall loss percentage.`;
+            answer = `${lossPct}%`;
+            explanation = `1. Cost A = $${costA}, Cost B = $${costB}. Total Cost = $${costA + costB}.<br>2. Total SP = $${sp * 2}. Overall Loss % = ($${costA + costB - sp * 2} ÷ $${costA + costB}) × 100% = <strong>${lossPct}%</strong>.`;
+          } else {
+            const cost = rand(3, 10) * 100;
+            const [p1, p2] = pick([[30, 10], [40, 20], [50, 10], [40, 10]]);
+            const ans = (p1 - p2) / 2;
+            if (!Number.isInteger(ans)) return generateQuestion("7.3c");
+            questionText = `A shop buys two watches for $${cost} each. One is sold at a profit of ${p1}% and the other at a loss of ${p2}%. Find the overall profit percentage.`;
+            answer = `${ans}%`;
+            explanation = `1. Total Cost = $${cost * 2}.<br>2. Net Profit = +$${cost * p1 / 100} - $${cost * p2 / 100} = +$${cost * (p1 - p2) / 100}.<br>3. Overall Profit % = (${cost * (p1 - p2) / 100} ÷ ${cost * 2}) × 100% = <strong>${ans}%</strong>.`;
+          }
+          break;
+        }
+        case "7.3d": {
+          const cost = rand(2, 9) * 100, p1 = pick([20, 30, 40, 50]), p2 = pick([10, 20, 30]);
+          const mid = cost * (100 + p1) / 100;
+          unitPrefix = "$";
+          if (s === 0) {
+            const finalSP = mid * (100 - p2) / 100;
+            questionText = `A factory makes a hairdryer at a cost of $${cost} and sells it to a shop at a profit of ${p1}%. The shop then sells it to a customer at a loss of ${p2}%. Find the final selling price.`;
+            answer = `${finalSP}`;
+            explanation = `1. Shop's cost = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Final SP = $${mid} × (1 - ${p2}%) = <strong>$${finalSP}</strong>.`;
+          } else if (s === 1) {
+            const finalSP = mid * (100 + p2) / 100;
+            questionText = `A wholesaler buys a coffee machine for $${cost} and sells it to a retailer at a ${p1}% profit. The retailer sells it to a customer at a ${p2}% profit. How much does the customer pay?`;
+            answer = `${finalSP}`;
+            explanation = `1. Retailer's cost = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Customer pays = $${mid} × (1 + ${p2}%) = <strong>$${finalSP}</strong>.`;
+          } else {
+            const finalSP = mid * (100 - p2) / 100;
+            questionText = `${person} bought a vintage camera for $${cost} and sold it to a friend at a ${p1}% profit. The friend later sold it online at a ${p2}% loss. Find the final selling price.`;
+            answer = `${finalSP}`;
+            explanation = `1. Friend paid = $${cost} × (1 + ${p1}%) = $${mid}.<br>2. Final SP = $${mid} × (1 - ${p2}%) = <strong>$${finalSP}</strong>.`;
+          }
+          break;
+        }
+        case "7.3e": {
+          unitPrefix = "$";
+          if (s === 0) {
+            const costCoat = rand(2, 8) * 100, spCoat = costCoat * 130 / 100, spBag = rand(1, 3) * 100;
+            const totalSP = spCoat + spBag, diff = spCoat - spBag;
+            questionText = `A shop sells a coat at a 30% profit and a bag. Their total selling price is $${totalSP}, and the coat's selling price is $${diff} higher than the bag's. Find the cost price of the coat.`;
+            answer = `${costCoat}`;
+            explanation = `1. Coat SP = ($${totalSP} + $${diff}) ÷ 2 = $${spCoat}.<br>2. Coat Cost = $${spCoat} ÷ 1.3 = <strong>$${costCoat}</strong>.`;
+          } else if (s === 1) {
+            const cost = rand(2, 10) * 100, p1 = pick([10, 15, 20]), p2 = p1 + pick([10, 15, 20]);
+            const diff = cost * (p2 - p1) / 100;
+            questionText = `If a jacket is sold at a ${p2}% profit instead of a ${p1}% profit, the shop earns $${diff} more. Find the cost price of the jacket.`;
+            answer = `${cost}`;
+            explanation = `1. Difference in profit % = ${p2}% - ${p1}% = ${p2 - p1}% = $${diff}.<br>2. Cost Price = $${diff} ÷ ${p2 - p1}% = <strong>$${cost}</strong>.`;
+          } else {
+            const cost = rand(2, 10) * 100, p1 = pick([10, 15, 20]), p2 = pick([5, 10, 15]);
+            const diff = cost * (p1 + p2) / 100;
+            questionText = `The selling price of a desk at a ${p1}% profit is $${diff} higher than its selling price at a ${p2}% loss. Find the cost price of the desk.`;
+            answer = `${cost}`;
+            explanation = `1. Difference = (1 + ${p1}%) - (1 - ${p2}%) = ${p1 + p2}% of Cost = $${diff}.<br>2. Cost Price = $${diff} ÷ ${p1 + p2}% = <strong>$${cost}</strong>.`;
+          }
+          break;
+        }
+        case "7.4a": {
+          const mp = rand(4, 20) * 100, discPct = rand(2, 10) * 5;
+          const disc = mp * discPct / 100, sp = mp - disc;
+          answer = `${discPct}%`;
+          if (s === 0) {
+            questionText = `The marked price of a tablet is $${mp}. It is sold for $${sp}. Find the discount percentage.`;
+            explanation = `1. Discount = $${mp} - $${sp} = $${disc}.<br>2. Discount % = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
+          } else if (s === 1) {
+            questionText = `A pair of running shoes has a marked price of $${mp}. During a sale, a discount of $${disc} is offered. Find the discount percentage.`;
+            explanation = `Discount % = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
+          } else {
+            questionText = `A suitcase is sold for $${sp} after a discount of $${disc}. Find the discount percentage.`;
+            explanation = `1. Marked Price = $${sp} + $${disc} = $${mp}.<br>2. Discount % = ($${disc} ÷ $${mp}) × 100% = <strong>${discPct}%</strong>.`;
+          }
+          break;
+        }
+        case "7.4b": {
+          const mp = rand(4, 20) * 100, discPct = rand(2, 8) * 5;
+          const disc = mp * discPct / 100, sp = mp - disc;
+          unitPrefix = "$";
+          if (s === 0) {
+            questionText = `A camera lens is sold at a ${discPct}% discount for $${sp}. Find its marked price.`;
+            answer = `${mp}`;
+            explanation = `Marked Price = $${sp} ÷ (1 - ${discPct}%) = <strong>$${mp}</strong>.`;
+          } else if (s === 1) {
+            questionText = `A television has a marked price of $${mp} and is sold at a ${discPct}% discount. Find its selling price.`;
+            answer = `${sp}`;
+            explanation = `Selling Price = $${mp} × (1 - ${discPct}%) = <strong>$${sp}</strong>.`;
+          } else {
+            questionText = `A guitar is marked at $${mp} and sold at a discount of ${discPct}%. Find the discount amount.`;
+            answer = `${disc}`;
+            explanation = `Discount = $${mp} × ${discPct}% = <strong>$${disc}</strong>.`;
+          }
+          break;
+        }
+        case "7.4c": {
+          const pair = pick([{ d: 20, p: 20 }, { d: 40, p: 50 }, { d: 25, p: 20 }, { d: 20, p: 60 }]);
+          const cost = rand(2, 10) * 100, sp = cost * (100 + pair.p) / 100, mp = sp * 100 / (100 - pair.d);
+          if (s === 0) {
+            questionText = `A toy has a marked price of $${mp}. It is sold at a ${pair.d}% discount, making a profit of ${pair.p}% on cost. Find the cost price of the toy.`;
+            answer = `${cost}`; unitPrefix = "$";
+            explanation = `1. SP = $${mp} × (1 - ${pair.d}%) = $${sp}.<br>2. Cost = $${sp} ÷ (1 + ${pair.p}%) = <strong>$${cost}</strong>.`;
+          } else if (s === 1) {
+            questionText = `A jacket costs $${cost}. The shop wants to sell it at a ${pair.d}% discount and still make a ${pair.p}% profit. What should the marked price be?`;
+            answer = `${mp}`; unitPrefix = "$";
+            explanation = `1. Target SP = $${cost} × (1 + ${pair.p}%) = $${sp}.<br>2. Marked Price = $${sp} ÷ (1 - ${pair.d}%) = <strong>$${mp}</strong>.`;
+          } else {
+            questionText = `A speaker costs $${cost} and is marked at $${mp}. If it is sold at a ${pair.d}% discount, find the profit percentage.`;
+            answer = `${pair.p}%`;
+            explanation = `1. SP = $${mp} × (1 - ${pair.d}%) = $${sp}.<br>2. Profit = $${sp} - $${cost} = $${sp - cost}.<br>3. Profit % = ($${sp - cost} ÷ $${cost}) × 100% = <strong>${pair.p}%</strong>.`;
+          }
+          break;
+        }
+        case "7.4d": {
+          const [x, y, ans] = pick([[1,1,50], [3,1,25], [4,1,20], [3,2,40], [9,1,10], [7,3,30]]);
+          const items = ["cartons of milk", "notebooks", "bakery buns"];
+          questionText = `A supermarket runs a "Buy ${x} get ${y} free" promotion on ${items[s]}. Find the maximum discount percentage a customer can enjoy.`;
+          answer = `${ans}%`;
+          explanation = `1. Total items received = ${x} + ${y} = ${x + y}, with ${y} free.<br>2. Max discount % = (${y} ÷ ${x + y}) × 100% = <strong>${ans}%</strong>.`;
+          break;
+        }
+        case "7.4e": {
+          unitPrefix = "$";
+          if (s === 0) {
+            const [m, d, netPct] = pick([[20,10,8], [50,20,20], [40,10,26], [50,10,35]]);
+            const cost = rand(2, 8) * 500, profit = cost * netPct / 100;
+            questionText = `The marked price of a laptop is ${m}% higher than its cost. It is sold at a ${d}% discount, earning a profit of $${profit}. Find the cost price.`;
+            answer = `${cost}`;
+            explanation = `1. Marked Price = ${(100 + m) / 100}C; SP = ${(100 + netPct) / 100}C.<br>2. Profit = ${netPct}% of C = $${profit} ⇒ C = <strong>$${cost}</strong>.`;
+          } else if (s === 1) {
+            const [m, d, netPct] = pick([[20,10,8], [50,20,20], [40,10,26]]);
+            const cost = rand(2, 8) * 500, sp = cost * (100 + netPct) / 100;
+            questionText = `A watch is marked ${m}% above its cost price. After a ${d}% discount, it is sold for $${sp}. Find the cost price of the watch.`;
+            answer = `${cost}`;
+            explanation = `1. SP = (1 + ${m}%) × (1 - ${d}%) × Cost = ${(100 + netPct) / 100} × Cost.<br>2. Cost = $${sp} ÷ ${(100 + netPct) / 100} = <strong>$${cost}</strong>.`;
+          } else {
+            const mp = rand(4, 20) * 100, d1 = pick([10, 15, 20]), d2 = d1 + pick([10, 15, 20]);
+            const diff = mp * (d2 - d1) / 100;
+            questionText = `A camera costs $${diff} less when sold at a ${d2}% discount than at a ${d1}% discount. Find the marked price of the camera.`;
+            answer = `${mp}`;
+            explanation = `1. Discount difference = ${d2}% - ${d1}% = ${d2 - d1}% of Marked Price = $${diff}.<br>2. Marked Price = $${diff} ÷ ${d2 - d1}% = <strong>$${mp}</strong>.`;
+          }
+          break;
+        }
+      }
+      return { questionText, answer, explanation, unitPrefix, unitSuffix, requiresSign };
+    }
+
+    // 5. App State & Cloud Sync
+    let firebaseUser = null;
+    let userData = null;
+    let unsubscribeLeaderboard = null;
+    let activeSub = null, activeQuizSection = null, isQuizMode = false;
+    let quizQueue = [], quizIdx = 0, quizCorrect = 0, currentQ = null, practiceStreak = 0, answeredCurrent = false;
+
+    async function saveUserData() {
+      if (!firebaseUser || !userData) return;
+      await setDoc(doc(db, "users", firebaseUser.uid), userData, { merge: true });
+    }
+
+    function getTodayQuizScoredCount(qId) {
+      const todayStr = getTodayStr();
+      const entry = userData?.dailyQuizPasses?.[qId];
+      if (!entry || entry.date !== todayStr) return 0;
+      return entry.count || 0;
+    }
+
+    function renderLeaderboardFromCache() {
+      const filterEl = $("leaderboard-class-filter");
+      const classes = [...new Set(allUsersCache.map(u => (u.className || "").trim()).filter(Boolean))].sort();
+      const currentVal = filterEl.value;
+      filterEl.innerHTML = `<option value="ALL">All Classes</option>` +
+        classes.map(c => `<option value="${c}">${c}</option>`).join("");
+      filterEl.value = classes.includes(currentVal) ? currentVal : "ALL";
+
+      const filtered = filterEl.value === "ALL"
+        ? allUsersCache
+        : allUsersCache.filter(u => (u.className || "").trim() === filterEl.value);
+
+      const list = $("leaderboard-list");
+      list.innerHTML = "";
+      if (!filtered.length) {
+        list.innerHTML = `<p class="text-slate-400 text-xs">No records yet.</p>`;
+        return;
+      }
+
+      filtered.forEach((d, idx) => {
+        const rank = idx + 1;
+        const isMe = firebaseUser && d.uid === firebaseUser.uid;
+        const badge = rank === 1 ? "bg-amber-100 text-amber-700" : rank === 2 ? "bg-slate-200 text-slate-700" : rank === 3 ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-500";
+        const classTag = d.className ? `<span class="text-[10px] font-bold bg-slate-200/80 text-slate-600 px-1.5 py-0.5 rounded mr-1">${d.className}</span>` : "";
+        list.innerHTML += `
+          <div class="flex items-center justify-between p-2.5 rounded-xl ${isMe ? "bg-indigo-50 border border-indigo-200" : "hover:bg-slate-50"}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${badge}">${rank}</span>
+              <p class="font-semibold truncate text-xs sm:text-sm ${isMe ? "text-indigo-900" : "text-slate-700"}">${classTag}${d.name || d.email}</p>
+            </div>
+            <span class="font-bold text-slate-700 text-xs sm:text-sm shrink-0 ml-2">${d.score || 0} pts</span>
+          </div>`;
+      });
+    }
+
+    function startLeaderboardListener() {
+      if (unsubscribeLeaderboard) unsubscribeLeaderboard();
+      const q = query(collection(db, "users"), orderBy("score", "desc"), limit(100));
+      unsubscribeLeaderboard = onSnapshot(q, (snap) => {
+        allUsersCache = [];
+        snap.forEach((docSnap) => allUsersCache.push({ uid: docSnap.id, ...docSnap.data() }));
+        renderLeaderboardFromCache();
+      });
+    }
+
+    function renderDashboard() {
+      $("student-name").innerText = userData.name || userData.email;
+      $("student-email").innerText = userData.email;
+      $("student-score").innerText = `${userData.score} pts`;
+      const clsBadge = $("student-class-badge");
+      if (userData.className) {
+        clsBadge.innerText = userData.className;
+        clsBadge.classList.remove("hidden");
+      } else {
+        clsBadge.classList.add("hidden");
+      }
+
+      const container = $("curriculum-container");
+      container.innerHTML = "";
+
+      CURRICULUM.forEach((sec) => {
+        const allPassed = sec.subsections.every((sub) => userData.passedSections.includes(sub.id));
+        const quizPasses = userData.passedQuizzes[sec.id] || 0;
+        const todayScored = getTodayQuizScoredCount(sec.id);
+
+        let html = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4 mb-4">
+              <div>
+                <h3 class="font-bold text-lg text-slate-800">${sec.id} ${sec.title}</h3>
+                <p class="text-xs text-slate-400">${sec.subsections.filter(s => userData.passedSections.includes(s.id)).length} / ${sec.subsections.length} sub-sections passed</p>
+              </div>
+              ${allPassed
+                ? `<div class="flex flex-col items-end gap-1">
+                     <button type="button" data-quiz="${sec.id}" class="start-quiz-btn bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                       <i class="fa-solid fa-graduation-cap mr-1"></i> Take Quiz (${quizPasses} Passed)
+                     </button>
+                     <span class="text-[11px] text-slate-400">Today's scored passes: ${todayScored}/${QUIZ_DAILY_SCORED_LIMIT}</span>
+                   </div>`
+                : `<button type="button" disabled class="bg-slate-100 text-slate-400 text-xs font-bold px-4 py-2.5 rounded-xl cursor-not-allowed">
+                     <i class="fa-solid fa-lock mr-1"></i> Quiz Locked
+                   </button>`
+              }
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">`;
+
+        sec.subsections.forEach((sub) => {
+          const isPassed = userData.passedSections.includes(sub.id);
+          const st = userData.sectionStats[sub.id] || { attempts: 0, correct: 0 };
+          const acc = st.attempts ? Math.round((st.correct / st.attempts) * 100) : 0;
+          html += `
+            <div class="p-4 rounded-xl border ${isPassed ? "border-emerald-200 bg-emerald-50/30" : "border-slate-200 hover:border-indigo-200"} flex items-center justify-between gap-3 transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-indigo-600">${sub.id}</span>
+                  ${isPassed ? `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Passed (+${SUBSECTION_PASS_PTS})</span>` : ""}
+                </div>
+                <h4 class="font-semibold text-sm text-slate-800 truncate mt-0.5">${sub.title}</h4>
+                <p class="text-xs text-slate-400 mt-1">Correct: ${st.correct}/${st.attempts} (${acc}%)</p>
+              </div>
+              <button type="button" data-sub="${sub.id}" class="start-sub-btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-3.5 py-2 rounded-lg shrink-0 transition">
+                ${isPassed ? "Review" : "Practice"}
+              </button>
+            </div>`;
+        });
+
+        html += `</div></div>`;
+        container.innerHTML += html;
+      });
+
+      document.querySelectorAll(".start-sub-btn").forEach((btn) => btn.onclick = () => startPractice(btn.dataset.sub));
+      document.querySelectorAll(".start-quiz-btn").forEach((btn) => btn.onclick = () => startQuiz(btn.dataset.quiz));
+    }
+
+    // 6. Practice & Quiz Flow
+    function startPractice(subId) {
+      activeSub = CURRICULUM.flatMap(s => s.subsections).find(s => s.id === subId);
+      isQuizMode = false;
+      practiceStreak = 0;
+      $("modal-badge").innerText = activeSub.id;
+      $("modal-title").innerText = activeSub.title;
+      $("practice-modal").classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function startQuiz(sectionId) {
+      activeQuizSection = CURRICULUM.find(s => s.id === sectionId);
+      isQuizMode = true;
+      quizIdx = 0;
+      quizCorrect = 0;
+      quizQueue = [];
+      for (let i = 0; i < 10; i++) {
+        const sub = activeQuizSection.subsections[i % activeQuizSection.subsections.length];
+        quizQueue.push(generateQuestion(sub.id));
+      }
+      quizQueue.sort(() => Math.random() - 0.5);
+      $("modal-badge").innerText = `${activeQuizSection.id} Quiz`;
+      $("modal-title").innerText = `${activeQuizSection.title} Quiz`;
+      $("practice-modal").classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      answeredCurrent = false;
+      $("explanation-box").classList.add("hidden");
+      $("answer-input").value = "";
+      $("submit-btn").disabled = false;
+
+      if (isQuizMode) {
+        currentQ = quizQueue[quizIdx];
+        $("stat-left").innerText = `Question ${quizIdx + 1} / 10`;
+        $("stat-right").innerText = `Correct: ${quizCorrect} / ${quizIdx}`;
+      } else {
+        currentQ = generateQuestion(activeSub.id);
+        const st = userData.sectionStats[activeSub.id] || { attempts: 0, correct: 0 };
+        const acc = st.attempts ? Math.round((st.correct / st.attempts) * 100) : 0;
+        $("stat-left").innerText = `Current Streak: ${practiceStreak} / ${PASS_STREAK_TARGET}`;
+        $("stat-right").innerText = `Accuracy: ${acc}% (${st.correct}/${st.attempts})`;
+      }
+
+      $("question-text").innerHTML = currentQ.questionText;
+      $("sign-reminder").classList.toggle("hidden", !currentQ.requiresSign);
+
+      if (currentQ.unitPrefix) {
+        $("unit-prefix").innerText = currentQ.unitPrefix;
+        $("unit-prefix").classList.remove("hidden");
+      } else {
+        $("unit-prefix").classList.add("hidden");
+      }
+
+      if (currentQ.unitSuffix) {
+        $("unit-suffix").innerText = currentQ.unitSuffix;
+        $("unit-suffix").classList.remove("hidden");
+      } else {
+        $("unit-suffix").classList.add("hidden");
+      }
+    }
+
+    async function handleSubmit() {
+      if (answeredCurrent) return;
+      const val = $("answer-input").value.trim();
+      if (!val) return;
+      answeredCurrent = true;
+      $("submit-btn").disabled = true;
+
+      const isCorrect = val.toLowerCase() === currentQ.answer.toLowerCase();
+      const expBox = $("explanation-box");
+      expBox.classList.remove("hidden");
+
+      if (isCorrect) {
+        expBox.className = "p-5 rounded-xl border border-emerald-200 bg-emerald-50";
+        $("explanation-icon").innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i>`;
+        $("explanation-title").className = "font-bold text-emerald-800";
+        $("explanation-title").innerText = "Correct! Well done!";
+      } else {
+        expBox.className = "p-5 rounded-xl border border-rose-200 bg-rose-50";
+        $("explanation-icon").innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-600"></i>`;
+        $("explanation-title").className = "font-bold text-rose-800";
+        const forgotPlus = currentQ.requiresSign && currentQ.answer.startsWith("+") && val === currentQ.answer.slice(1);
+        $("explanation-title").innerText = forgotPlus
+          ? `Forgot the "+" sign! (Correct Answer: ${currentQ.answer})`
+          : `Incorrect (Correct Answer: ${currentQ.answer})`;
+      }
+
+      $("explanation-text").innerHTML = currentQ.explanation;
+
+      if (isQuizMode) {
+        if (isCorrect) quizCorrect++;
+        $("next-btn").innerHTML = quizIdx === 9
+          ? `Finish Quiz <i class="fa-solid fa-flag-checkered ml-1"></i>`
+          : `Next Question <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>`;
+      } else {
+        if (!userData.sectionStats[activeSub.id]) userData.sectionStats[activeSub.id] = { attempts: 0, correct: 0 };
+        userData.sectionStats[activeSub.id].attempts++;
+        if (isCorrect) {
+          userData.sectionStats[activeSub.id].correct++;
+          practiceStreak++;
+        } else {
+          practiceStreak = 0;
+        }
+
+        if (practiceStreak >= PASS_STREAK_TARGET && !userData.passedSections.includes(activeSub.id)) {
+          userData.passedSections.push(activeSub.id);
+          userData.score += SUBSECTION_PASS_PTS;
+          $("explanation-text").innerHTML += `<p class="mt-2 font-bold text-emerald-700">🎉 Section ${activeSub.id} Passed! You earned +${SUBSECTION_PASS_PTS} points!</p>`;
+        }
+        await saveUserData();
+        renderDashboard();
+        $("next-btn").innerHTML = `Next Question <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>`;
+      }
+    }
+
+    async function handleNext() {
+      if (isQuizMode) {
+        quizIdx++;
+        if (quizIdx < 10) {
+          loadQuestion();
+        } else {
+          if (quizCorrect === 10) {
+            const qId = activeQuizSection.id;
+            const todayStr = getTodayStr();
+            if (!userData.dailyQuizPasses) userData.dailyQuizPasses = {};
+            const todayEntry = userData.dailyQuizPasses[qId];
+            const currentCount = (todayEntry && todayEntry.date === todayStr) ? (todayEntry.count || 0) : 0;
+
+            userData.passedQuizzes[qId] = (userData.passedQuizzes[qId] || 0) + 1;
+
+            if (currentCount < QUIZ_DAILY_SCORED_LIMIT) {
+              const newCount = currentCount + 1;
+              userData.dailyQuizPasses[qId] = { date: todayStr, count: newCount };
+              userData.score += QUIZ_PASS_PTS;
+              await saveUserData();
+              alert(`PERFECT 10/10! You passed the ${activeQuizSection.title} Quiz and earned +${QUIZ_PASS_PTS} points! (Today's scored passes: ${newCount}/${QUIZ_DAILY_SCORED_LIMIT})`);
+            } else {
+              await saveUserData();
+              alert(`PERFECT 10/10! Great practice! You have already reached today's maximum of ${QUIZ_DAILY_SCORED_LIMIT} scored passes for this Quiz (+0 pts). You can still keep practicing anytime!`);
+            }
+          } else {
+            alert(`Quiz completed. You scored ${quizCorrect}/10. Score 10/10 to pass and earn +${QUIZ_PASS_PTS} points!`);
+          }
+          closeModal();
+        }
+      } else {
+        loadQuestion();
+      }
+    }
+
+    function closeModal() {
+      $("practice-modal").classList.add("hidden");
+      renderDashboard();
+    }
+
+    // 7. Teacher Console
+    function showTeacherStatus(msg) {
+      const el = $("teacher-status-msg");
+      el.innerText = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function renderTeacherRoster() {
+      const container = $("roster-list");
+      container.innerHTML = "";
+
+      const merged = {};
+      Object.values(studentRoster).forEach((r) => {
+        merged[r.email.toLowerCase()] = { ...r, inRoster: true };
+      });
+      allUsersCache.forEach((u) => {
+        const em = (u.email || "").toLowerCase();
+        if (!em) return;
+        if (!merged[em]) {
+          merged[em] = { email: em, className: u.className || "", displayName: u.name || "", inRoster: false, uid: u.uid, score: u.score || 0 };
+        } else {
+          merged[em].uid = u.uid;
+          merged[em].score = u.score || 0;
+          if (!merged[em].className && u.className) merged[em].className = u.className;
+          if (!merged[em].displayName && u.name) merged[em].displayName = u.name;
+        }
+      });
+
+      const entries = Object.values(merged).sort((a, b) =>
+        (a.className || "ZZZ").localeCompare(b.className || "ZZZ") || (a.displayName || a.email).localeCompare(b.displayName || b.email)
+      );
+
+      if (!entries.length) {
+        container.innerHTML = `<p class="p-4 text-xs text-slate-400">No students added yet.</p>`;
+        return;
+      }
+
+      entries.forEach((st) => {
+        container.innerHTML += `
+          <div class="flex items-center justify-between px-4 py-2.5 text-xs hover:bg-slate-50 gap-3">
+            <div class="min-w-0 flex items-center gap-2.5">
+              <span class="px-2 py-0.5 rounded font-bold shrink-0 ${st.className ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-400"}">
+                ${st.className || "No Class"}
+              </span>
+              <div class="truncate">
+                <p class="font-semibold text-slate-800 truncate">${st.displayName || "(Default Google Name)"}</p>
+                <p class="text-slate-400 truncate">${st.email}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-email="${st.email}" data-class="${st.className || ""}" data-name="${st.displayName || ""}" class="edit-student-btn text-indigo-600 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg font-semibold">
+                <i class="fa-solid fa-pen"></i> Edit
+              </button>
+              ${st.inRoster ? `<button type="button" data-email="${st.email}" class="remove-student-btn text-rose-500 hover:bg-rose-50 px-2 py-1.5 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>` : ""}
+            </div>
+          </div>`;
+      });
+
+      document.querySelectorAll(".edit-student-btn").forEach((btn) => {
+        btn.onclick = () => {
+          $("roster-email").value = btn.dataset.email;
+          $("roster-class").value = btn.dataset.class;
+          $("roster-name").value = btn.dataset.name;
+          $("roster-name").focus();
+        };
+      });
+
+      document.querySelectorAll(".remove-student-btn").forEach((btn) => {
+        btn.onclick = async () => {
+          delete studentRoster[btn.dataset.email.toLowerCase()];
+          await saveRoster();
+          renderTeacherRoster();
+          showTeacherStatus("Removed from whitelist.");
+        };
+      });
+    }
+
+    $("save-roster-btn").onclick = async () => {
+      const email = $("roster-email").value.trim().toLowerCase();
+      const className = $("roster-class").value.trim();
+      const displayName = $("roster-name").value.trim();
+      if (!email) return;
+
+      studentRoster[email] = { email, className, displayName };
+      await saveRoster();
+
+      const existing = allUsersCache.find((u) => (u.email || "").toLowerCase() === email);
+      if (existing) {
+        const updatePayload = { className };
+        if (displayName) updatePayload.name = displayName;
+        await setDoc(doc(db, "users", existing.uid), updatePayload, { merge: true });
+        if (firebaseUser && existing.uid === firebaseUser.uid) {
+          userData.className = className;
+          if (displayName) userData.name = displayName;
+          renderDashboard();
+        }
+      }
+
+      $("roster-email").value = "";
+      $("roster-class").value = "";
+      $("roster-name").value = "";
+      renderTeacherRoster();
+      showTeacherStatus(`Saved ${displayName || email} (${className || "No Class"})!`);
+    };
+
+    $("export-csv-btn").onclick = async () => {
+      try {
+        const snap = await getDocs(collection(db, "users"));
+        let csv = "\uFEFFClass,Display Name,Email,Total Score,Passed Subsections,Passed Quizzes\n";
+        snap.forEach((docSnap) => {
+          const u = docSnap.data();
+          const passedStr = (u.passedSections || []).join("; ");
+          const quizStr = Object.entries(u.passedQuizzes || {}).map(([q, c]) => `${q}(${c})`).join("; ");
+          csv += `"${u.className || ""}","${u.name || ""}","${u.email || ""}",${u.score || 0},"${passedStr}","${quizStr}"\n`;
+        });
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `percentages_report_${getTodayStr()}.csv`;
+        link.click();
+      } catch (err) {
+        alert("Export failed: " + err.message);
+      }
+    };
+
+    // 8. Events & Auth
+    $("keypad").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || answeredCurrent) return;
+      const key = btn.dataset.key;
+      const input = $("answer-input");
+      if (key === "backspace") input.value = input.value.slice(0, -1);
+      else if (key === "clear") input.value = "";
+      else input.value += key;
+    });
+
+    $("submit-btn").addEventListener("click", handleSubmit);
+    $("next-btn").addEventListener("click", handleNext);
+    $("close-modal-btn").addEventListener("click", closeModal);
+    $("leaderboard-class-filter").addEventListener("change", renderLeaderboardFromCache);
+
+    $("teacher-console-btn").addEventListener("click", async () => {
+      await loadRoster();
+      $("teacher-modal").classList.remove("hidden");
+      renderTeacherRoster();
+    });
+    $("close-teacher-btn").addEventListener("click", () => $("teacher-modal").classList.add("hidden"));
+    $("logout-btn").addEventListener("click", () => signOut(auth));
+
+    $("google-login-btn").addEventListener("click", async () => {
+      $("login-error").classList.add("hidden");
+      $("google-login-btn").disabled = true;
+      $("google-login-text").innerText = "Signing in...";
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        $("google-login-btn").disabled = false;
+        $("google-login-text").innerText = "Sign in with Google";
+        if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
+          $("redirect-login-btn").classList.remove("hidden");
+          showLoginError("Your browser blocked the popup. Click the link above to sign in via redirect.");
+        } else {
+          showLoginError(`Sign-in error (${err.code || "unknown"}): ${err.message}`);
+        }
+      }
+    });
+
+    $("redirect-login-btn").addEventListener("click", async () => {
+      $("login-error").classList.add("hidden");
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (err) {
+        showLoginError(`Redirect error: ${err.message}`);
+      }
+    });
+
+    getRedirectResult(auth).catch((err) => {
+      showLoginError(`Sign-in failed (${err.code || "unknown"}): ${err.message}`);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      $("google-login-btn").disabled = false;
+      $("google-login-text").innerText = "Sign in with Google";
+
+      if (!user) {
+        firebaseUser = null;
+        $("app-screen").classList.add("hidden");
+        $("login-screen").classList.remove("hidden");
+        return;
+      }
+
+      await loadRoster();
+      const emailLower = (user.email || "").toLowerCase();
+
+      if (!isAuthorizedEmail(emailLower)) {
+        await signOut(auth);
+        showLoginError(`Access denied for ${user.email}. Please use an authorized Google account.`);
+        return;
+      }
+
+      firebaseUser = user;
+      const rosterEntry = studentRoster[emailLower];
+      const ref = doc(db, "users", user.uid);
+      const snap = await getDoc(ref);
+      const todayStr = getTodayStr();
+      let gotDailyBonus = false;
+
+      if (snap.exists()) {
+        userData = snap.data();
+        if (!userData.passedSections) userData.passedSections = [];
+        if (!userData.sectionStats) userData.sectionStats = {};
+        if (!userData.passedQuizzes) userData.passedQuizzes = {};
+        if (!userData.dailyQuizPasses) userData.dailyQuizPasses = {};
+
+        let changed = false;
+        if (rosterEntry?.className && userData.className !== rosterEntry.className) {
+          userData.className = rosterEntry.className;
+          changed = true;
+        }
+        if (rosterEntry?.displayName && userData.name !== rosterEntry.displayName) {
+          userData.name = rosterEntry.displayName;
+          changed = true;
+        }
+        if (userData.lastLoginBonusDate !== todayStr) {
+          userData.lastLoginBonusDate = todayStr;
+          userData.score = (userData.score || 0) + DAILY_LOGIN_PTS;
+          changed = true;
+          gotDailyBonus = true;
+        }
+        if (changed) await saveUserData();
+      } else {
+        userData = {
+          email: user.email,
+          name: rosterEntry?.displayName || user.displayName || user.email.split("@")[0],
+          className: rosterEntry?.className || "",
+          score: DAILY_LOGIN_PTS,
+          lastLoginBonusDate: todayStr,
+          passedSections: [],
+          sectionStats: {},
+          passedQuizzes: {},
+          dailyQuizPasses: {}
+        };
+        gotDailyBonus = true;
+        await saveUserData();
+      }
+
+      $("teacher-console-btn").classList.toggle("hidden", !isTeacher(emailLower));
+      $("login-screen").classList.add("hidden");
+      $("app-screen").classList.remove("hidden");
+      renderDashboard();
+      startLeaderboardListener();
+
+      if (gotDailyBonus) {
+        showToast(`Daily Login Bonus! +${DAILY_LOGIN_PTS} pt earned today!`);
+      }
+    });
+  </script>
+</body>
+</html>
